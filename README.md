@@ -1,5 +1,7 @@
 # mp-implement
 
+**English** | [中文](./README.zh-CN.md) | [日本語](./README.ja.md)
+
 **AFK implementation pipelines for coding agents** — hand the agent a spec, walk away, come back to merged PRs.
 
 Built on [Matt Pocock's engineering skills](https://github.com/mattpocock/skills). We stand on the shoulders of giants — full credits below.
