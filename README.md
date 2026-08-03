@@ -98,9 +98,9 @@ Clone this repo and copy the folders under `skills/` into whatever skills direct
 /mp-implement-issue #42             # a single slice, by hand
 ```
 
-## Bundled skills (grafted from Superpowers)
+## Bundled support skills
 
-Matt's set intentionally doesn't cover worktree automation, verification gates, and review-action discipline, so this repo bundles five skills grafted from [Superpowers](https://github.com/obra/superpowers) by Jesse Vincent (MIT), with attribution headers preserved in each file:
+Matt's set intentionally doesn't cover worktree automation, verification gates, and review-action discipline, so this repo bundles five support skills that fill those gaps. Their disciplines originate in [Superpowers](https://github.com/obra/superpowers) by Jesse Vincent (MIT), but each has been **rewritten from scratch in mattpocock-skills style** — leading words and key rules, no red-flag tables, no hooks, no plugin machinery; just plain markdown the agent reads on demand:
 
 - `using-git-worktrees` — isolated workspace per slice
 - `verification-before-completion` — the evidence-before-claims honesty gate
@@ -118,7 +118,7 @@ This repo tracks [mattpocock/skills](https://github.com/mattpocock/skills) and p
 ## Credits
 
 - **[Matt Pocock](https://github.com/mattpocock)** — the entire methodology (grilling, specs, tickets, TDD at seams, diagnosing bugs, code review, deep modules) comes from his [skills repo](https://github.com/mattpocock/skills) (MIT). He writes about the thinking behind it at [aihero.dev](https://www.aihero.dev/). If you take one thing from this repo, take his skills — this project is an automation layer *on top of* them, not a replacement.
-- **[Jesse Vincent](https://github.com/obra)** — the five bundled grafts come from [Superpowers](https://github.com/obra/superpowers) (MIT).
+- **[Jesse Vincent](https://github.com/obra)** — the five bundled support skills are adapted from [Superpowers](https://github.com/obra/superpowers) (MIT).
 
 We stand on the shoulders of giants. Errors in the orchestration layer are ours.
 

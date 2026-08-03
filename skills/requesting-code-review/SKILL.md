@@ -1,105 +1,48 @@
 ---
 name: requesting-code-review
-description: Use when completing tasks, implementing major features, or before merging to verify work meets requirements
+description: Dispatch an independent reviewer subagent over a diff. Use when completing a task or feature, or before merging.
 ---
 
 # Requesting Code Review
 
-> **Grafted skill** — copied from Superpowers v5.1.0 (`requesting-code-review`, MIT) into the MP skill set. Drives the review step in `/mp-implement-issue` (step 8) and the code-quality review inside `/mp-implement` Phase 3.
+> **Adapted skill** — discipline originating in Superpowers v5.1.0 (MIT, Jesse Vincent), rewritten in mattpocock-skills style. Drives the independent review in `/mp-implement-issue` step 8 and the code-quality reviewer in `/mp-implement` Phase 3 (via `subagent-driven-development`).
 
-Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history. This keeps the reviewer focused on the work product, not your thought process, and preserves your own context for continued work.
+An independent reviewer checks the work before merge — self-review doesn't count. Review early, review often: after each task or slice, and always before merge to main.
 
-**Core principle:** Review early, review often.
+The reviewer is a subagent with fresh context, so it gets a crafted brief, not your session history. Fresh eyes on the work product are what make the review independent; your reasoning so far is noise to it.
 
-## When to Request Review
+## Fix the range first
 
-**Mandatory:**
-- After each task in subagent-driven development
-- After completing major feature
-- Before merge to main
-
-**Optional but valuable:**
-- When stuck (fresh perspective)
-- Before refactoring (baseline check)
-- After fixing complex bug
-
-## How to Request
-
-**1. Get git SHAs:**
 ```bash
-BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
+BASE_SHA=$(git merge-base origin/main HEAD)  # the slice's branch point
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch code reviewer subagent:**
+Confirm the base resolves (`git rev-parse $BASE_SHA`) and the three-dot diff (`git diff $BASE_SHA...$HEAD_SHA`) is non-empty before dispatching. A bad ref or empty diff fails here, not inside the subagent.
 
-Use Task tool with `general-purpose` type, fill template at `code-reviewer.md`
+## Dispatch the reviewer
 
-**Placeholders:**
-- `{DESCRIPTION}` - Brief summary of what you built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
-
-**3. Act on feedback:**
-- Fix Critical issues immediately
-- Fix Important issues before proceeding
-- Note Minor issues for later
-- Push back if reviewer is wrong (with reasoning)
-
-## Example
+Spawn a subagent with this brief filled in:
 
 ```
-[Just completed Task 2: Add verification function]
+You are reviewing a change before merge. Work from this brief and the repo only.
 
-You: Let me request code review before proceeding.
+## What was built
+{DESCRIPTION}
+## Requirements
+{PLAN_OR_REQUIREMENTS — issue body, acceptance criteria, or plan file}
+## Diff under review
+git diff {BASE_SHA}...{HEAD_SHA}   (commits: git log {BASE_SHA}..{HEAD_SHA} --oneline)
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
-HEAD_SHA=$(git rev-parse HEAD)
-
-[Dispatch code reviewer subagent]
-  DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
-  PLAN_OR_REQUIREMENTS: slice issue body + acceptance criteria (from the tracker)
-  BASE_SHA: a7981ec
-  HEAD_SHA: 3df7661
-
-[Subagent returns]:
-  Strengths: Clean architecture, real tests
-  Issues:
-    Important: Missing progress indicators
-    Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
-
-You: [Fix progress indicators]
-[Continue to Task 3]
+Report findings as Critical (must fix) / Important (fix before proceeding) /
+Minor (later), each with file:line, why it matters, and the fix. Severity is
+actual, not diplomatic. End with a verdict: ready to merge, or what changes first.
 ```
 
-## Integration with Workflows
+## Split big reviews into axes
 
-**`/mp-implement` Phase 3 (subagent-driven-development):**
-- The code-quality reviewer subagent uses this skill's `code-reviewer.md` template
-- Review after EACH slice, once spec-compliance review has passed
-- Fix Critical + Important before moving to the next slice
+A review can split into independent axes (e.g. Standards vs Spec) as parallel subagents, so neither axis pollutes the other. `/mp-implement-issue` step 8 does exactly this and carries its own inlined briefs — there, follow step 8 instead of the template above.
 
-**`/mp-implement-issue` (single slice):**
-- One consolidated two-axis review at step 8, before opening the PR
-- Apply `/receiving-code-review` to act on the feedback
+## Act on the findings
 
-**Ad-Hoc Development:**
-- Review before merge
-- Review when stuck
-
-## Red Flags
-
-**Never:**
-- Skip review because "it's simple"
-- Ignore Critical issues
-- Proceed with unfixed Important issues
-- Argue with valid technical feedback
-
-**If reviewer wrong:**
-- Push back with technical reasoning
-- Show code/tests that prove it works
-- Request clarification
-
-See template at: requesting-code-review/code-reviewer.md
+What to do with the Critical / Important / Minor findings — evaluate each technically, fix, or push back with evidence — is governed by `receiving-code-review`.

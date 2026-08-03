@@ -1,25 +1,21 @@
-# Code Quality Reviewer Prompt Template
+# Code-Quality Reviewer Prompt
 
-Use this template when dispatching a code quality reviewer subagent.
-
-**Purpose:** Verify implementation is well-built (clean, tested, maintainable)
-
-**Only dispatch after spec compliance review passes.**
+Dispatch only after spec-compliance review passes — spec fixes would rewrite the code this review judges.
 
 ```
 Task tool (general-purpose):
-  Use template at requesting-code-review/code-reviewer.md
+  Use the reviewer brief inlined in requesting-code-review/SKILL.md with:
 
-  DESCRIPTION: [task summary, from implementer's report]
-  PLAN_OR_REQUIREMENTS: Task N from [plan-file]
-  BASE_SHA: [commit before task]
-  HEAD_SHA: [current commit]
+  DESCRIPTION: [task summary, from the implementer's report]
+  PLAN_OR_REQUIREMENTS: Task N: [full task text]
+  BASE_SHA: [commit before the task]
+  HEAD_SHA: [implementer's final commit]
 ```
 
-**In addition to standard code quality concerns, the reviewer should check:**
-- Does each file have one clear responsibility with a well-defined interface?
-- Are units decomposed so they can be understood and tested independently?
-- Is the implementation following the file structure from the plan?
-- Did this implementation create new files that are already large, or significantly grow existing files? (Don't flag pre-existing file sizes — focus on what this change contributed.)
+Beyond the template's standard checks, have the reviewer judge:
 
-**Code reviewer returns:** Strengths, Issues (Critical/Important/Minor), Assessment
+- One clear responsibility per file, following the plan's file structure.
+- Units decomposed so they can be understood and tested independently.
+- File growth this change contributed (new files already large, existing files grown a lot) — pre-existing size is not this task's fault.
+
+The reviewer returns Strengths, Issues (Critical/Important/Minor), Assessment. Any Critical or Important issue goes back to the same implementer as a fix brief, then this review repeats.

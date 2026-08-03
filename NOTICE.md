@@ -26,8 +26,10 @@ repository, which this repo depends on and tracks (currently synced at v1.1.0).
 The skills under `skills/using-git-worktrees`,
 `skills/verification-before-completion`, `skills/requesting-code-review`,
 `skills/receiving-code-review`, and `skills/subagent-driven-development` are
-grafted from Superpowers v5.1.0, with cross-skill references remapped to this
-project's equivalents. Each grafted file carries its own attribution header.
+adapted from Superpowers v5.1.0: the disciplines originate there, and each file
+has been rewritten from scratch in mattpocock-skills style (leading words and
+key rules, no red-flag tables), with cross-skill references remapped to this
+project's equivalents. Each file carries its own attribution header.
 
 ---
 

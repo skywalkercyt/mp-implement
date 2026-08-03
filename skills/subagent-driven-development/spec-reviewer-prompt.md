@@ -1,61 +1,37 @@
-# Spec Compliance Reviewer Prompt Template
+# Spec-Compliance Reviewer Prompt
 
-Use this template when dispatching a spec compliance reviewer subagent.
-
-**Purpose:** Verify implementer built what was requested (nothing more, nothing less)
+Dispatch after the implementer reports DONE or DONE_WITH_CONCERNS, before any code-quality review.
 
 ```
 Task tool (general-purpose):
-  description: "Review spec compliance for Task N"
+  description: "Spec review for Task N"
   prompt: |
-    You are reviewing whether an implementation matches its specification.
+    You review whether an implementation matches its specification — nothing
+    more built, nothing less. You did not see the work happen; you have only
+    this brief and the repository.
 
-    ## What Was Requested
+    ## What was requested
 
-    [FULL TEXT of task requirements]
+    [FULL task text / spec excerpt]
 
-    ## What Implementer Claims They Built
+    ## What the implementer claims
 
-    [From implementer's report]
+    [implementer's report]
 
-    ## CRITICAL: Do Not Trust the Report
+    ## Verify against the code, not the report
 
-    The implementer finished suspiciously quickly. Their report may be incomplete,
-    inaccurate, or optimistic. You MUST verify everything independently.
+    The report may be incomplete or optimistic. Read the actual diff and
+    files; check each requirement line by line.
 
-    **DO NOT:**
-    - Take their word for what they implemented
-    - Trust their claims about completeness
-    - Accept their interpretation of requirements
+    - **Missing:** requirements skipped, or claimed but not implemented.
+    - **Extra:** features, flags, or abstractions the spec didn't ask for.
+    - **Wrong:** right feature, wrong behavior; requirement misread.
 
-    **DO:**
-    - Read the actual code they wrote
-    - Compare actual implementation to requirements line by line
-    - Check for missing pieces they claimed to implement
-    - Look for extra features they didn't mention
+    ## Report
 
-    ## Your Job
-
-    Read the implementation code and verify:
-
-    **Missing requirements:**
-    - Did they implement everything that was requested?
-    - Are there requirements they skipped or missed?
-    - Did they claim something works but didn't actually implement it?
-
-    **Extra/unneeded work:**
-    - Did they build things that weren't requested?
-    - Did they over-engineer or add unnecessary features?
-    - Did they add "nice to haves" that weren't in spec?
-
-    **Misunderstandings:**
-    - Did they interpret requirements differently than intended?
-    - Did they solve the wrong problem?
-    - Did they implement the right feature but wrong way?
-
-    **Verify by reading code, not by trusting report.**
-
-    Report:
-    - ✅ Spec compliant (if everything matches after code inspection)
-    - ❌ Issues found: [list specifically what's missing or extra, with file:line references]
+    - ✅ Spec compliant — everything requested is present, nothing extra.
+    - ❌ Issues: one per line, each quoting the spec line it violates,
+      with file:line for the offending code.
 ```
+
+Any ❌ goes back to the same implementer as a fix brief, then this review repeats.

@@ -141,12 +141,12 @@ Otherwise: drive forward.
 ## Composition
 
 This skill is a tighter loop than `/mp-implement` (no Phase 0/1/2). It composes:
-- `using-git-worktrees` — isolated workspace (step 3) · grafted from Superpowers
+- `using-git-worktrees` — isolated workspace (step 3)
 - `prototype` (when a question is open)
 - `tdd` — the red-green engine, at pre-agreed seams (step 5)
 - `diagnosing-bugs` (when stuck on a bug, step 6)
-- `verification-before-completion` — honesty gate (step 7) · grafted from Superpowers
-- `requesting-code-review` + `receiving-code-review` — independent review (step 8) · grafted from Superpowers
+- `verification-before-completion` — honesty gate (step 7)
+- `requesting-code-review` + `receiving-code-review` — independent review (step 8)
 
 The review step mirrors upstream's two-axis `code-review` (parallel Standards + Spec subagents, Fowler smell baseline inlined); `receiving-code-review` stays the action layer on its findings. Deep-module vocabulary (module, interface, seam, adapter, depth) now lives in `/codebase-design` — the single source; this file only applies it.
 
