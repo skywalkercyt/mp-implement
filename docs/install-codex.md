@@ -1,6 +1,6 @@
-# Install codex-mp-implement 4.0
+# Install codex-mp-implement 4.1
 
-This guide installs the standalone `codex-mp-implement` skill for direct use in Codex. Version `4.0` identifies this project's local adaptation. It is not a Matt Pocock release number or an OpenAI certification.
+This guide installs the standalone `codex-mp-implement` skill for direct use in Codex. Version `4.1` identifies this project's local adaptation.
 
 Install only the `codex-mp-implement/` directory. Its four runtime files are:
 
@@ -16,7 +16,7 @@ No other skill, CLI change, hook, model setting, or `config.toml` edit is requir
 
 ## Choose the source
 
-From a repository clone, work in the repository root and select `skills/codex-mp-implement/`:
+Select the revision you reviewed. The default clone uses the default branch. For the 4.1 preview, insert `--branch feat/codex-native-skill` after `git clone` while that branch is available. To pin a reviewed revision, run `git checkout --detach <full-commit-SHA>` in the fresh clone with the actual SHA. Verify that `skills/codex-mp-implement/SKILL.md` declares 4.1 before copying.
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -34,7 +34,7 @@ npm test
 npm run pack:codex
 ```
 
-The output is `dist/codex-mp-implement-4.0/`. These commands build a local package; they do not upload or publish a release. Installing an already extracted package requires no Node.js or npm.
+The output is `dist/codex-mp-implement-4.1/`. These commands build a local package; they do not upload or publish a release. Installing an already extracted package requires no Node.js or npm.
 
 ## Choose the destination
 
@@ -115,7 +115,7 @@ If a destination already exists, stop and compare its files with the selected so
 
 ## Confirm discovery and use
 
-Check that the installed folder contains the four runtime files listed above and that `SKILL.md` declares version `4.0`. In Codex CLI or the IDE extension, open `/skills` and select `codex-mp-implement`, or include the explicit mention in a prompt:
+Check that the installed folder contains the four runtime files listed above and that `SKILL.md` declares version `4.1`. In Codex CLI or the IDE extension, open `/skills` and select `codex-mp-implement`, or include the explicit mention in a prompt:
 
 ```text
 $codex-mp-implement path/to/approved-prd.md
@@ -127,4 +127,4 @@ This entry runs the work inside Codex with the selected model and reasoning effo
 
 ## Validation limits
 
-The local v4 audit covered eight Astra/high simulated before/after decision scenarios and one additional low-impact testing check. Repository checks validate files, packaging, and Node unit tests without calling an LLM API. No real multi-hour implementation pipeline has been validated for this version; skill discovery and actual project integration still need verification in the target environment.
+The September audit covered eight simulated Astra/high scenarios and one focused check of the previous release. Version 4.1 adds instruction scenarios and scripted workflow tests. Repository CI makes no model calls. Check discovery and project integration in your own environment. A real multi-hour implementation run remains unverified.

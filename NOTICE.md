@@ -9,14 +9,12 @@ This project is a derivative work built on two MIT-licensed projects.
 - License: MIT
 - Author's writing: https://www.aihero.dev/
 
-The engineering methodology orchestrated by these skills — grilling, canonical
-specs, tracer-bullet tickets, TDD at pre-agreed seams, bug diagnosis via tight
-feedback loops, two-axis code review, deep modules / CONTEXT.md domain
-vocabulary, and the skills vocabulary itself (`to-spec`, `to-tickets`,
-`diagnosing-bugs`, `wayfinder`, `codebase-design`, `domain-modeling`,
-`resolving-merge-conflicts`, `research`) — originates in Matt Pocock's skills
-repository. The four legacy entry points and their support skills retain the
-recorded upstream v1.1.0 baseline and their existing dependency contracts.
+Matt Pocock's work informs our spec and ticket workflow, domain glossary,
+tracer-bullet implementation, tests through public interfaces, focused
+diagnosis and separate reviews of requirements and code quality.
+The original orchestration drew on v1.1.0. In December 2026 we incorporated
+selected changes through v1.3.2 and commit
+6634aff3416b6cd9cc6ac825ab68349096ff35eb of mattpocock/skills.
 
 ## codex-mp-implement local adaptation
 
@@ -24,13 +22,11 @@ recorded upstream v1.1.0 baseline and their existing dependency contracts.
 - Copyright (c) 2026 skywalkercyt
 - License: MIT
 
-The independent `skills/codex-mp-implement` entry is this project's Codex-native
-adaptation. It draws on Matt Pocock's engineering methodology and v1.2.x ideas,
-with a local 2026-09-07 audit informed by official OpenAI Astra guidance. Its
-`4.0` version identifies a local iteration, not an official Matt Pocock v4
-release or an OpenAI certification. It does not change the legacy skill family
-or require installing upstream skills. Attribution to both MIT-licensed
-upstream projects is retained.
+The independent `skills/codex-mp-implement` entry builds on Matt Pocock's
+engineering methodology. The 4.0 adaptation drew on v1.2.x and a local
+September 2026 audit informed by official OpenAI Astra guidance. Version 4.1
+adds the December updates. These are local version numbers. Users can
+install this entry without installing other skills.
 
 ## superpowers
 

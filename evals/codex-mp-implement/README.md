@@ -1,6 +1,6 @@
 # Codex v4 evaluation record
 
-This is the sanitized, portable record of the local 2026-09-07 Astra audit. Runtime files are in [skills/codex-mp-implement](../../skills/codex-mp-implement/). They are version 4.0 of this project's adaptation, not an upstream release.
+This is the sanitized, portable record of the 2026-09-07 Astra audit of local version 4.0. The snapshot is preserved at Git commit `4608c02`. The [current runtime](../../skills/codex-mp-implement/) has changed since that evaluation.
 
 [scenarios.json](./scenarios.json) contains the exact decision situations, acceptance expectations, and recorded before/after choices for eight probes. A separate supplemental check covers proportional verification of low-impact changes.
 

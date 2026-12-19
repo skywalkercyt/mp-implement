@@ -29,8 +29,9 @@ Task tool (general-purpose):
 
     1. Implement exactly what the task specifies — nothing more (YAGNI).
     2. Test it (TDD if the task says so), at the task's stated seams.
-    3. Verify it works; commit your work.
-    4. Self-review, then report.
+    3. Check boundary mocks against a real response or documented contract.
+    4. Verify behavior and report a runnable smoke path. Commit only when authorized.
+    5. Self-review, then report.
 
     Follow existing patterns in the codebase. Follow the plan's file
     structure: one clear responsibility per file. If a file outgrows the
@@ -58,7 +59,7 @@ Task tool (general-purpose):
 
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
     - What you implemented, what you tested, test results
-    - Files changed, commit SHA
+    - Files changed including untracked files, base and any commit SHA
     - Concerns or self-review findings
 
     DONE_WITH_CONCERNS = finished but doubtful about correctness or scope.

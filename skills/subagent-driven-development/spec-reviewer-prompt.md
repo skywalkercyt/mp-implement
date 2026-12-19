@@ -12,7 +12,7 @@ Task tool (general-purpose):
 
     ## What was requested
 
-    [FULL task text / spec excerpt]
+    [Ticket, parent constraints, explicit non-goals, base SHA and initial worktree state]
 
     ## What the implementer claims
 
@@ -21,7 +21,7 @@ Task tool (general-purpose):
     ## Verify against the code, not the report
 
     The report may be incomplete or optimistic. Read the actual diff and
-    files; check each requirement line by line.
+    files including staged, unstaged and new files. Check each requirement.
 
     - **Missing:** requirements skipped, or claimed but not implemented.
     - **Extra:** features, flags, or abstractions the spec didn't ask for.
@@ -34,4 +34,4 @@ Task tool (general-purpose):
       with file:line for the offending code.
 ```
 
-Any ❌ goes back to the same implementer as a fix brief, then this review repeats.
+Send demonstrated gaps to the same implementer. Recheck the fix and cumulative scope, preserving unrelated existing work.

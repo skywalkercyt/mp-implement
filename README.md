@@ -10,13 +10,13 @@ This repository contains **10 skills: 5 entry points and 5 support skills**. Cho
 
 | Entry point | Start in | Execution model | Use it for |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | Main session plus bounded native agents when useful | Approved specs or multi-step implementation directly in Codex; self-contained local v4 |
-| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow; falls back to `subagent-driven-development` | The existing PRD-to-PR pipeline with its review and merge policy |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | Main session plus bounded native agents when useful | Approved specs or multi-step implementation directly in Codex; self-contained local v4.1 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow for authorized commits, serial fallback otherwise | From approved requirements to a verified local result or authorized PR |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | The existing Kimi pipeline |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**, calling Codex | Claude coordinates; `codex:rescue` and adversarial review delegate to Codex | The existing bridge-based route; not the direct Codex entry |
 | [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | A host meeting the legacy skill's requirements | Single-issue loop with worktree and review dependencies | One already decomposed issue; compatibility with every harness is not established |
 
-The four legacy entry points and five support skills retain their existing files and behavior. The new Codex entry has its own contract. See [compatibility and provenance](./docs/compatibility.md).
+The five entry points use separate runtime files. The [December comparison](./docs/upstream-2026-12.md) explains how parent requirements, early demos, and checks after fixes apply to each route. See [compatibility](./docs/compatibility.md) for engine requirements.
 
 ## How the Codex entry works
 
@@ -32,7 +32,7 @@ Use a pipeline for approved work with observable acceptance criteria. Resolve op
 
 ## Install for your environment
 
-Clone the repository once, then install the selected entry and only its required dependencies:
+Clone the repository and select the revision you reviewed before installing. For the 4.1 preview, add `--branch feat/codex-native-skill` after `git clone` while the branch is available. The default clone selects the default branch.
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -89,15 +89,15 @@ These five existing support skills are available to the legacy routes as their c
 - `using-git-worktrees` — isolated workspaces.
 - `verification-before-completion` — evidence before completion claims.
 - `requesting-code-review` and `receiving-code-review` — independent review and evidence-based handling of findings.
-- `subagent-driven-development` — the legacy fallback engine when Workflow is unavailable.
+- `subagent-driven-development` — serial implementation when Workflow is unavailable or commits are outside the approved scope.
 
 They were adapted from Jesse Vincent's [Superpowers](https://github.com/obra/superpowers) in mattpocock-skills style: plain Markdown, with attribution retained.
 
 ## Versions and validation
 
-The legacy family keeps its upstream **v1.1.0** baseline. **Codex v4 / `4.0` is a local adaptation version**, informed by Matt's v1.2.x ideas and a local 2026-09-07 audit against official OpenAI Astra guidance. It is not an official Matt v4 release or an OpenAI certification.
+**Codex 4.1** is maintained here. This update adopts selected ideas from Matt’s **v1.3.2** and subsequent changes through `6634aff3`. The Codex entry remains self-contained and keeps your selected model.
 
-The audit covered **8 Astra/high simulated before/after scenarios plus 1 low-impact testing check**. No real multi-hour implementation pipeline has been validated for this version. [Compatibility notes](./docs/compatibility.md) record the boundaries and link the evaluation evidence.
+The [September audit](./evals/codex-mp-implement/README.md) covered eight simulated Astra/high scenarios and one focused check for 4.0. The [December review](./docs/upstream-2026-12.md) and scripted workflow tests cover specific decisions and failure modes. A real multi-hour implementation run remains unverified.
 
 With Node.js 22 or newer, repository checks and packaging are:
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI runs static validation, packaging, and Node unit tests without LLM API calls. Packaging creates `dist/codex-mp-implement-4.0/`, containing the four-file runtime directory, `LICENSE`, `NOTICE.md`, and a standalone `INSTALL.md`. It does not upload or publish a release.
+CI runs static validation, packaging, and Node unit tests without LLM API calls. Packaging creates `dist/codex-mp-implement-4.1/`, containing the four-file runtime directory, `LICENSE`, `NOTICE.md`, and a standalone `INSTALL.md`. It does not upload or publish a release.
 
 ## Credits and license
 

@@ -41,7 +41,7 @@ async function filesUnder(dir, prefix = '') {
 }
 
 function yaml(text, source) {
-  const document = parseDocument(text, { uniqueKeys: true });
+  const document = parseDocument(text, { strict: true, uniqueKeys: true });
   requireValue(document.errors.length === 0, 'Invalid YAML in ' + source + ': ' + document.errors.map(e => e.message).join('; '));
   return document.toJS();
 }
@@ -112,10 +112,10 @@ async function packageDefinition(root, skills) {
   }
   requireValue(manifest.documents && typeof manifest.documents === 'object'
     && !Array.isArray(manifest.documents), 'Missing package documents');
+  const documents = new Map([['LICENSE', 'LICENSE'], ['NOTICE.md', 'NOTICE.md'], ['docs/install-codex.md', 'INSTALL.md']]);
   for (const [from, to] of Object.entries(manifest.documents)) {
-    const destination = relativePath(to);
-    requireValue(!destination.includes('/'), 'Package documents must be at package root');
-    entries.push({ source: await checkedFile(root, from), destination });
+    requireValue(documents.get(from) === to, 'Unexpected package document: ' + from);
+    entries.push({ source: await checkedFile(root, from), destination: to });
   }
   const names = entries.map(e => e.destination.toLowerCase());
   requireValue(new Set(names).size === names.length, 'Duplicate package destinations');
@@ -126,6 +126,7 @@ async function packageDefinition(root, skills) {
 export async function validateRepository(root = repository) {
   root = resolve(root);
   const skillRoot = join(root, 'skills');
+  requireValue(!(await fs.lstat(skillRoot)).isSymbolicLink(), 'Refusing linked path: ' + skillRoot);
   const skills = new Map();
   for (const entry of await fs.readdir(skillRoot, { withFileTypes: true })) {
     requireValue(!entry.isSymbolicLink(), 'Refusing symbolic link: ' + entry.name);
@@ -136,6 +137,7 @@ export async function validateRepository(root = repository) {
     requireValue(data.name === entry.name, 'Skill name must match its folder: ' + entry.name);
     skills.set(data.name, { data, file });
     for (const path of await filesUnder(join(skillRoot, entry.name))) {
+      requireValue(!/\/SKILL\.md$/i.test(path), 'Nested skill entry: ' + join(entry.name, path));
       if (path.endsWith('.md')) await linksIn(join(skillRoot, entry.name, path), root);
     }
   }

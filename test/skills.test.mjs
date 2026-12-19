@@ -143,3 +143,19 @@ test('rejects invalid invocation metadata', async t => {
   await f.put(f.skill + 'agents/openai.yaml', "interface:\n  display_name: Codex\npolicy:\n  allow_implicit_invocation: 'false'\n");
   await assert.rejects(validateRepository(f.root), /metadata|invocation|description/i);
 });
+
+test('rejects a second skill entry hidden inside a support skill', async t => {
+  const f = await fixture(t);
+  await f.put('skills/legacy/backup/SKILL.md', '---\nname: duplicate\ndescription: Old copy\n---\n');
+  await assert.rejects(validateRepository(f.root), /nested skill/i);
+});
+
+test('prevents a local document from replacing a distribution notice', async t => {
+  const f = await fixture(t);
+  await f.put('notes.md', 'Local notes\n');
+  delete f.manifest.documents['NOTICE.md'];
+  f.manifest.documents['notes.md'] = 'NOTICE.md';
+  await f.put('packages/codex-mp-implement.json', JSON.stringify(f.manifest));
+  await assert.rejects(packCodex(f.root), /package document/i);
+  await assert.rejects(fs.access(join(f.root, 'dist')));
+});

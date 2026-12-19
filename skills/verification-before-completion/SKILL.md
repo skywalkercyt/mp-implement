@@ -7,23 +7,23 @@ description: Run the verification and read its output before claiming work is co
 
 > **Adapted skill** — discipline originating in Superpowers v5.1.0 (MIT, Jesse Vincent), rewritten in mattpocock-skills style. The honesty gate in `/mp-implement-issue` step 7 and both pipelines' harvest — no slice counts as done until it passes.
 
-**Iron law: no completion or success claim without fresh verification evidence produced in this step.** A claim made before its verification is a guess dressed as a fact.
+**Every success claim needs inspectable evidence for the current result.** Record the code state, command, exit code and relevant output.
 
 ## The gate
 
-For each claim you are about to make:
+For each claim you are about to make, check the following.
 
 1. Name the command that proves it.
-2. Run that command in full — fresh, in this step.
+2. Reuse an existing full run only when the relevant files, inputs, dependencies, environment and check scope still match. Run the command again for changed conditions, missing evidence, new failures or explicit project requirements.
 3. Read the complete output and the exit code.
 4. If the output confirms the claim, make the claim and quote the evidence ("34/34 pass", "exit 0"). If it contradicts the claim, state the actual status with the evidence instead.
 
-Evidence means output from the run you just did. "Should pass", an earlier run, a partial check, a linter where tests are owed, or another agent's self-report are not evidence — a sub-agent's "success" is a lead to verify (check the diff), not a result.
+Inspect the underlying results for delegated work. An agent summary alone cannot establish success. A partial check only supports the behavior it exercised. If evidence conflicts, investigate and report the gap.
 
 ## Regression tests
 
-A regression test proves red-green: revert the fix and watch the test fail, restore the fix and watch it pass. A test that never failed proves nothing about the fix.
+For a regression, reproduce the failure on the old behavior and show the fix passes the same check. Use the original failing run when available. If a mutation is needed, use an isolated copy and verify the intended change took effect. Preserve the active checkout.
 
 ## Requirements
 
-"Tests pass" is not "requirements met". Close out by re-reading the source checklist (issue, spec, plan) and verifying each requirement line by line; report any gap as its actual status.
+Check the issue, parent constraints, spec and user decisions against observable results. Report each unmet requirement and distinguish local verification, pending review, merge and deployment.

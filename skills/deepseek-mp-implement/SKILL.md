@@ -1,6 +1,6 @@
 ---
 name: deepseek-mp-implement
-description: Matt Pocock pipeline variant that dispatches implementation to Codex (via /codex:rescue + mp-implement-issue) and code-quality review to Codex (via /codex:adversarial-review), keeping only spec-compliance review as Claude Code subagents. Planning (Phase 0-2 + Phase 4) stays in this session. Use when the user wants a PRD implemented end-to-end with Codex as the execution engine, or invokes /deepseek-mp-implement.
+description: Use when the user requests the Claude Code bridge to Codex for an implementation, or invokes /deepseek-mp-implement. For work started directly in Codex use $codex-mp-implement.
 ---
 
 # Deepseek MP Implement
@@ -15,11 +15,11 @@ Matt Pocock methodology, but Phase 3 (implementation + quality review) runs on C
 | Implement | Claude Code subagent in worktree | **`/codex:rescue` → Codex `mp-implement-issue`** |
 | Code-quality review | Claude Code subagent | **`/codex:adversarial-review --wait`** |
 | Spec-compliance review | Claude Code subagent | Claude Code subagent (unchanged — needs issue body) |
-| Hygiene (4) | This session | This session (unchanged) |
+| Delivery (4) | This session | This session (unchanged) |
 
 ## Relationship to upstream mattpocock/skills
 
-This is the Codex-engine variant: the AFK compression of Matt's human-driven chain (`grill-with-docs` → `to-spec` → `to-tickets` → `implement` → `code-review`) with Phase 3 delegated to Codex. Upstream deliberately stays small, composable, and human-driven; this fork trades that for AFK throughput. Synced against upstream v1.1.0 (2026-07).
+The bridge keeps its original v1.1.0 planning lineage and adopts selected updates through mattpocock/skills `6634aff3`. Upstream also offers `implement-spec` for an integration branch. This variant keeps Claude Code in charge of the Codex bridge.
 
 Terminology: local "PRD"/"slices" ≈ upstream "spec"/"tickets".
 
@@ -30,27 +30,27 @@ Same as `mp-implement`: a file path, an issue tracker reference, or a PRD descri
 ## Pipeline
 
 ```
-[Phase 0]   Setup verification          ──→ HITL if repo not configured
+[Phase 0]   Resolve the configured tracker and target
 [Phase 0.5] Canonicalize input → PRD    ──→ HITL only if too sparse
-[Phase 1]   Domain alignment             ──→ HITL if CONTEXT.md sparse
+[Phase 1]   Read domain glossary and applicable ADRs
 [Phase 2]   Decomposition                ──→ HITL on slice approval
-[Phase 3]   Per-slice: Codex loop        ──→ AFK until all slices done
+[Phase 3]   Implement each ready slice using the bridge
    │
-   ├── dispatch Codex via /codex:rescue (mp-implement-issue + issue URL)
-   ├── /codex:adversarial-review --wait (code quality, before commit)
-   ├── commit + push + PR (controller does this)
-   ├── Claude subagent spec-compliance review
-   └── merge → next slice
-[Phase 4]   Closing hygiene              ──→ AFK
+   ├── dispatch one ticket to Codex and share the first smoke result
+   ├── Codex adversarial review of pending changes
+   ├── verify the actual delivery state
+   ├── Claude spec review and focused fixes
+   └── authorized delivery → next slice
+[Phase 4]   Report evidence, remaining gaps and retained work
 ```
 
 ## Phase 0-2 — identical to mp-implement
 
-Follow `mp-implement/SKILL.md` Phases 0 through 2 exactly. All three HITL checkpoints (setup, canonicalization, decomposition) operate identically. Use CONTEXT.md vocabulary throughout.
+Read `mp-implement` Phases 0 through 2 for planning and delivery policy. Use the project's configured tracker, native blockers and domain layout. Follow `GLOSSARY-MAP.md` to the relevant `GLOSSARY.md`, falling back to legacy CONTEXT files only when they are domain glossaries. Verify the intended owner and repository before any external write.
 
 ## Phase 3 — Codex-backed implementation loop
 
-This is where the fork happens. For each AFK slice in dependency order:
+Prioritize the shortest path to the first runnable behavior. Assign one isolated checkout per writer. Verify a new checkout starts at the selected integration SHA. Record its branch and prior edits. Without commit authority, run dependent tickets sequentially in the same checkout and snapshot the pending changes before each. Use a fresh Codex thread per ticket and resume it only for related work.
 
 ### 3.1 Prepare the Codex prompt
 
@@ -59,30 +59,23 @@ Construct a single, self-contained prompt for Codex. It must include everything 
 **Prompt template:**
 
 ```
-In repo <repo-path>, implement the slice described in GitHub issue #<N> (repo: <owner>/<repo>).
+In the assigned isolated worktree, implement the named ticket under the supplied parent spec and exclusions.
 
 Before starting:
-- Run: gh issue view <N> --repo <owner>/<repo> --comments
-- Read the full issue body and all acceptance criteria
-- Read CLAUDE.md and CONTEXT.md for domain vocabulary
-- Read any ADRs referenced in the issue
+- Verify the repository, tracker, object type and title. For GitHub use gh issue view <N> --repo <owner>/<repo> --json number,title,body,labels,comments. For local or GitLab work follow the supplied tracker instructions.
+- Read the parent spec, applicable glossary, project instructions, standards and ADRs. Use the recorded starting SHA.
 
 Implementation:
-- Use the mp-implement-issue skill for TDD discipline
-- Create branch: <slice-branch-name> (from origin/main)
-- Implement ONE acceptance criterion at a time (red → green → commit → next)
-- NEVER write multiple tests upfront
+- Use only the implementation steps of mp-implement-issue. The controller handles review and delivery.
+- Implement one approved behavior at a time through the public API or UI. Check boundary mocks against independent contracts. Smoke the real path where feasible.
 
 On completion:
-- Leave changes in the working tree (do NOT commit/push/open a PR — the controller will do that)
-- Report: (a) branch name, (b) commit SHAs with messages, (c) test results (pytest/npm test output), (d) files changed, (e) any concerns or design decisions
+- Leave changes in the working tree (do NOT commit/push/open a PR — the controller owns any authorized delivery)
+- Report branch and base, tested behavior, commands, results, all changes including untracked files, and any unresolved decision. Redact secrets.
 ```
 
 **Customize per slice:**
-- Fill `<N>` with the actual issue number
-- Fill `<slice-branch-name>` with the kebab-case branch from the issue title
-- If the slice spans backend and frontend, split into separate "backend work first, then frontend" instructions within the same prompt, OR split into two Codex calls if truly independent
-- If the slice has env-var requirements, include them
+- Supply accessible ticket and parent pointers, criteria, non-goals, repository, worktree, approved actions, smoke steps and required commands. Pass environment variable names only.
 
 ### 3.2 Dispatch Codex
 
@@ -96,40 +89,23 @@ Agent(
 )
 ```
 
-The subagent handles checking for resumable Codex threads. If Codex reports BLOCKED or NEEDS_CONTEXT, surface the issue to the user (this is a HITL moment — the user may need to clarify something in the issue body).
+Look up facts requested by the worker and supply them. If a product decision would change scope, surface it to the user. Reconcile any existing worker before dispatching a replacement.
 
-**Do not proceed to 3.3 until Codex reports success.** Codex modifies the working tree in-place; the adversarial review in 3.3 runs against that working tree.
+Check the returned worktree and smoke the first usable path promptly. Share the observed result before proceeding with review.
 
 ### 3.3 Code-quality review (Codex adversarial)
 
-Once Codex reports DONE and the working tree has changes:
+On DONE or DONE_WITH_CONCERNS, inspect the changes and concerns. Use the installed bridge's adversarial review against the assigned checkout. Resolve the current invocation from the bridge's documentation and wait for its report. If coverage is missing, keep the work available and surface the gap before publishing.
 
-```bash
-# Resolve the newest installed plugin version (the versioned path breaks on every plugin update)
-COMPANION=$(ls -d "$HOME/.claude/plugins/cache/openai-codex/codex"/*/ | sort -V | tail -1)
-node "${COMPANION}scripts/codex-companion.mjs" adversarial-review --wait
-```
+Review all relevant session commits plus staged, unstaged and untracked changes in the assigned worktree. Require concrete defect evidence or a binding project rule. Defer speculative hardening. Send accepted findings to the original Codex worker. Recheck scope and affected behavior after fixes. If attempts repeat without new evidence, narrow the reproduction and change the hypothesis.
 
-Preferred fallback (works regardless of plugin version): use the Agent tool with `subagent_type: "codex:codex-rescue"` and a prompt instructing an adversarial review.
+### 3.4 Verify the candidate
 
-If the review finds Critical or Important issues: send the findings back to Codex as a follow-up `/codex:rescue` call (with `--resume` if available). Loop until approved or only Minor issues remain.
-
-### 3.4 Commit + push + open PR
-
-The controller (you, in this session) handles this — Codex leaves the working tree dirty deliberately.
-
-```bash
-cd <repo-path>
-git add -A
-git commit -m "<conventional-commit message summarizing the slice>"
-TOKEN=$(gh auth token)
-git -c credential.helper="!f() { echo username=token; echo password=$TOKEN; }; f" push -u origin <branch>
-gh pr create --base main --head <branch> --title "<slice title>" --body "<PR body: closes #<N>>"
-```
+Run required checks on the actual candidate, including relevant uncommitted changes. Inspect the results. Retain the checkout and report incomplete evidence if a required check cannot run.
 
 ### 3.5 Spec-compliance review (Claude Code subagent)
 
-This stays as a Claude Code subagent because it needs the full issue body + acceptance criteria list for checklist-style verification. Codex review tools don't support this pattern.
+Use an independent fresh Claude Code reviewer. Collect its actual findings before delivery.
 
 Dispatch a `general-purpose` subagent (background OK):
 
@@ -142,42 +118,33 @@ Agent(
 )
 ```
 
-The prompt should include:
-- The FULL issue body (acceptance criteria verbatim)
-- The implementer's report (what they claim they built)
-- The worktree/branch/PR to review
-- Instructions to verify each AC independently, flag out-of-scope changes, check vocabulary
-- Findings must quote the spec line (dual anchor: spec sentence + code location)
+Give the reviewer the following evidence.
 
-Loop implementer fixes via Codex `--resume` until spec passes.
+- Supply ticket and parent acceptance criteria, exclusions, evidence, and applicable standards.
+- Include the recorded starting commit and all pending and newly added files in the worktree. Tie each finding to a requirement and a location.
+- For a demonstrated gap, resume the worker with the original criteria, exclusions, workspace and latest permissions. Check the fix against the criteria and affected quality findings. Rerun the affected and required checks in 3.4 on the updated candidate before 3.6. A requested new feature stays outside the fix.
 
-### 3.6 Merge + next slice
+### 3.6 Deliver and unblock dependents
 
-```bash
-gh pr merge <PR#> --squash --delete-branch
-# Clean up worktree if any
-git pull origin main --ff-only
-```
+For local work, report the verified path and retain the result. For remote delivery, confirm the intended owner, repository and branch. Use configured Git authentication and stage only the intended files. Commit, push, open a PR or MR, update a tracker or merge only within explicit authorization. Never place tokens in commands. Include before/after evidence, affected behavior and rollback risk in any requested PR.
 
-Then proceed to the next slice in dependency order. **Do not pause between slices** — drive the loop AFK unless Codex reports BLOCKED.
+Unblock a dependent ticket only on a verified base containing its prerequisites. Preserve both intents when resolving conflicts, then recheck the combined scope and tests. Leave disputed changes for a human decision.
 
 ## HITL checkpoints (when to pause)
 
-1. **Setup missing** — repo needs `/setup-matt-pocock-skills`
-2. **Input foggy** — too big for one session → `/wayfinder` first; merely sparse → `/grill-with-docs`
-3. **CONTEXT.md sparse** — needs domain alignment
-4. **Slice approval** — user reviews decomposition before issues are published
-5. **Codex reports BLOCKED/NEEDS_CONTEXT** — ambiguity the controller must resolve
-6. **Closing hygiene** — `/improve-codebase-architecture` candidates
+1. Missing setup for a requested external tracker.
+2. Unresolved product scope or domain conflict after checking the spec and repository.
+3. Unsettled slice or delivery decisions.
+4. A blocker with no safe way forward or conflicts needing human judgment.
 
 Between these: drive forward without asking.
 
 ## Hard rules
 
-- **Use CONTEXT.md vocabulary in EVERY artifact** (issue titles, branch names, commit messages, PR bodies).
+- Use the selected domain glossary throughout.
 - **Tracer bullets, never horizontal slices.**
-- **Prefer AFK over HITL.** Can you resolve it from PRD + CONTEXT + ADRs? Then don't ask.
-- **Codex does implementation + quality review.** This session does planning + spec review + merge.
+- Resolve facts from the spec and repository before asking.
+- **Codex does implementation + quality review.** This session handles planning, spec review and authorized delivery.
 - **NEVER implement a slice in this session's context.** That's what Codex is for.
 - **Do not modify or close the parent PRD issue** — only slice issues.
 - **Two reviews before merge** — adversarial (Codex) + spec-compliance (Claude subagent).
@@ -187,16 +154,16 @@ Between these: drive forward without asking.
 - Letting Codex's output sit in the working tree without running adversarial review before commit.
 - Skipping spec-compliance review because "the adversarial review was thorough" — they check different things.
 - Implementing a slice in this session because "it's just a small fix" — the boundary erodes.
-- Not including enough context in the Codex prompt (branch name, issue URL, env vars) — Codex can't ask you.
+- Not including enough context in the Codex prompt (branch name, ticket pointer, environment variable names) — Codex can't ask you.
 
 ## Skills referenced
 
-- `mp-implement` / `mp-implement-issue` — inside Codex for TDD implementation
+- `mp-implement` for orchestration in Claude and the implementation steps of `mp-implement-issue` in Codex.
 - `to-tickets` — Phase 2 decomposition (this session)
 - `grill-with-docs` — Phase 1 domain alignment
-- `improve-codebase-architecture` — Phase 4 hygiene
+- `/retro` and architecture exploration only when separately requested.
 - `codex:rescue` — Phase 3 dispatch to Codex
 - `codex:adversarial-review` — Phase 3 code-quality review
 - `to-spec` — Phase 0.5 canonicalization
 - `wayfinder` — optional pre-pipeline on-ramp (input foggy and too big for one session)
-- `resolving-merge-conflicts` — merge conflicts the controller hits at commit/merge time (3.4/3.6): read both sides' intents, preserve both, never invent behavior, never `--abort`
+- Apply the conflict and verification procedure in step 3.6.

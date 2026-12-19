@@ -9,7 +9,7 @@ Task tool (general-purpose):
   DESCRIPTION: [task summary, from the implementer's report]
   PLAN_OR_REQUIREMENTS: Task N: [full task text]
   BASE_SHA: [commit before the task]
-  HEAD_SHA: [implementer's final commit]
+  HEAD_SHA: [latest commit, plus staged, unstaged and new files in the assigned worktree]
 ```
 
 Beyond the template's standard checks, have the reviewer judge:
@@ -18,4 +18,4 @@ Beyond the template's standard checks, have the reviewer judge:
 - Units decomposed so they can be understood and tested independently.
 - File growth this change contributed (new files already large, existing files grown a lot) — pre-existing size is not this task's fault.
 
-The reviewer returns Strengths, Issues (Critical/Important/Minor), Assessment. Any Critical or Important issue goes back to the same implementer as a fix brief, then this review repeats.
+Report a blocker only with a concrete failure mechanism or a violated repository rule and its source. Design preferences are advisory. Verify fixes against the original spec and the affected quality findings. Do not start a fresh design audit.

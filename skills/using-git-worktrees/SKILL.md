@@ -19,50 +19,32 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
 git rev-parse --show-superproject-working-tree 2>/dev/null
 ```
 
-- `GIT_DIR != GIT_COMMON` and the superproject check prints nothing → already in a linked worktree; skip to setup (step 3). On detached HEAD, note the worktree is externally managed and branch creation happens at finish time.
+- `GIT_DIR != GIT_COMMON` with no superproject means a linked worktree. Check its owner, contents and recorded base before reuse. An existing checkout alone is not consent to take it over.
 - The superproject check prints a path → you're in a submodule; treat it as a normal repo.
 
-In a normal checkout, honor any declared worktree preference without asking. With none declared, ask one consent question; declined → work in place and skip to setup.
+Reuse an assigned, isolated checkout when appropriate. For a new worktree follow the stated preference or obtain consent if none is given. If the user declines, work in place only with authorization and safe ownership. A failed creation never grants that permission.
 
 ## 2. Create the worktree
 
-**Native tool first.** If the harness offers one (`EnterWorktree`-style tool, `/worktree` command, `--worktree` flag), use it — it manages placement, branching, and cleanup that the git fallback leaves to you. Then skip to setup.
+Resolve the intended integration ref to a full commit SHA before creation. When available use the host's native worktree tool with that starting point. For the Git fallback use the agreed directory. If it is inside the project, check it with `git check-ignore` before creation. Prefer an already ignored or external location. Leave Git configuration and ignore rules alone.
 
-**Git fallback** — only with no native tool. Directory priority: declared preference > existing `.worktrees/` or `worktrees/` (`.worktrees/` wins if both) > default `.worktrees/` at the repo root.
-
-Verify the directory is git-ignored before creating:
+With the approved path, new branch name and resolved SHA in shell variables, run:
 
 ```bash
-git check-ignore -q <dir> || echo "<dir>/" >> .git/info/exclude
+git worktree add -b "$branch" "$worktree" "$base_sha"
+git -C "$worktree" rev-parse HEAD
 ```
 
-```bash
-git worktree add .worktrees/<branch> -b <branch>
-cd .worktrees/<branch>
-```
-
-A permission error here means the sandbox blocked creation — say so, then run setup and baseline in place.
+For either tool, require the new HEAD to equal the selected SHA before dispatch. If it differs, preserve the checkout and investigate. On resume, reconcile added commits and pending edits with the recorded owner and starting state. Never reset a shared checkout. On a permission error use the normal approval mechanism or an already approved isolated checkout.
 
 ## 3. Setup
 
-Auto-detect and install:
-
-```bash
-[ -f package.json ] && npm install
-[ -f Cargo.toml ] && cargo build
-[ -f requirements.txt ] && pip install -r requirements.txt
-[ -f pyproject.toml ] && poetry install
-[ -f go.mod ] && go mod download
-```
+Follow the repository's setup instructions and lockfile. Reuse an existing installation when it matches the intended environment. Run only the required, authorized setup steps.
 
 ## 4. Baseline
 
-Run the project test suite (`npm test` / `cargo test` / `pytest` / `go test ./...`). Green before any work begins; red → report the failures and stop — never start from a broken baseline.
+Record baseline checks and failures against the starting state. Honor a required green baseline. Isolate unrelated existing failures, explain their impact and continue independent work when safe.
 
 ## Report
 
-```
-Worktree ready at <path> on branch <name>
-Tests passing (<N> tests, 0 failures)
-Ready to implement <feature>
-```
+Report the checkout path, branch, starting SHA, observed baseline counts and any blocker. State which work can proceed.

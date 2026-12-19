@@ -1,13 +1,13 @@
 # Compatibility and provenance
 
-This repository has **10 skills: 5 entry points and 5 support skills**. Adding `codex-mp-implement` does not migrate the four legacy entry points or their five support skills. Their existing files and behavior are preserved.
+This repository contains **five entry points and five support skills**. Each host has a separate entry. The [December update](./upstream-2026-12.md) covers shared delivery rules and host-specific changes.
 
 ## Choose by the controlling session
 
 | Entry | Controlling environment | Runtime and dependencies |
 |---|---|---|
 | [`codex-mp-implement`](../skills/codex-mp-implement/SKILL.md) | Codex directly | Self-contained instructions; uses available native tools and can continue locally without subagents. |
-| [`mp-implement`](../skills/mp-implement/SKILL.md) | Claude Code | Workflow engine, with `subagent-driven-development` fallback; retains its upstream and support dependencies. |
+| [`mp-implement`](../skills/mp-implement/SKILL.md) | Claude Code | Workflow with authorized local commits. Use `subagent-driven-development` for serial delivery when Workflow or commit permission is unavailable. |
 | [`kimi-mp-implement`](../skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | Kimi `Agent` / `AgentSwarm` contracts and its declared dependencies. |
 | [`deepseek-mp-implement`](../skills/deepseek-mp-implement/SKILL.md) | Claude Code, delegating to Codex | Planning and coordination stay in Claude; its `codex:rescue` and `codex:adversarial-review` bridge must be available separately. |
 | [`mp-implement-issue`](../skills/mp-implement-issue/SKILL.md) | A host satisfying the legacy skill's contracts | One already decomposed issue, worktree isolation, upstream/support skills, and its consolidated two-axis review. Compatibility with every harness has not been established. |
@@ -16,11 +16,11 @@ This repository has **10 skills: 5 entry points and 5 support skills**. Adding `
 
 ## Version boundaries
 
-The legacy family records an upstream baseline of **mattpocock/skills v1.1.0**. Its Workflow, AgentSwarm, review, checkpoint, and architecture requirements continue to belong to the individual legacy skills.
+The original orchestration drew on **mattpocock/skills v1.1.0**. The December revision adopts selected upstream changes through **v1.3.2** and `6634aff3`. Workflow, AgentSwarm and the Codex bridge keep separate runtime contracts. A local Markdown tracker requires no remote writes.
 
-**Codex v4 / `4.0` is this project's local adaptation version**, informed by Matt Pocock's v1.2.x engineering ideas and a local audit on **2026-09-07** using official OpenAI Astra guidance. It is neither an official Matt Pocock v4 release nor an OpenAI certification. It does not claim that the whole repository was synced to Matt's v1.2.x files.
+**Codex 4.1** is maintained in this repository. Version 4.0 drew on Matt's v1.2.x engineering ideas and a local audit on **2026-09-07** using OpenAI Astra guidance. These numbers refer to our adaptation only. They imply no upstream release or certification.
 
-| Concern | Codex-native v4 contract |
+| Concern | Codex-native 4.1 contract |
 |---|---|
 | Delivery | Establish approved criteria and expose the first usable slice early; keep working until the requested result is complete. |
 | Scope and authority | Resolve repository facts and routine choices independently; preserve user authorization. Commit and push require explicit authorization. |
@@ -31,13 +31,15 @@ The legacy family records an upstream baseline of **mattpocock/skills v1.1.0**. 
 | Recovery | Use native progress and goal controls; create a goal only when requested. Time checkpoints prompt reassessment, not an invented stopping rule. |
 | Dependencies | The four runtime files are sufficient. Workflow, fixed dual-review stages, a closing architecture pass, and upstream skill installation are not prerequisites of this entry. |
 
-Read the [Codex skill](../skills/codex-mp-implement/SKILL.md), [runtime reference](../skills/codex-mp-implement/references/codex-runtime.md), and [delegation briefs](../skills/codex-mp-implement/references/agent-prompts.md) for the complete contract. Older descriptions inside preserved legacy skills should be read in the context of their own route; they do not redefine the native Codex entry.
+Read the [Codex skill](../skills/codex-mp-implement/SKILL.md), [runtime reference](../skills/codex-mp-implement/references/codex-runtime.md), and [delegation briefs](../skills/codex-mp-implement/references/agent-prompts.md) for the complete contract.
 
 ## Installation boundary
 
 Use the [standalone Codex installation guide](./install-codex.md) to copy only the selected runtime directory. It covers `$CODEX_HOME/skills` (defaulting to the user's `.codex/skills`) as the independent installation convention and explains the discovery check required for hosts using a different location. Current [OpenAI skill documentation](https://learn.chatgpt.com/docs/build-skills) lists `$HOME/.agents/skills` for personal discovery and documents `$skill` / `/skills` invocation.
 
-On **2026-09-11**, a read-only `skills/list` request with `forceReload: true` to Codex CLI app-server **0.153.4** on **Windows 10.0.19045** discovered `$CODEX_HOME/skills/codex-mp-implement/SKILL.md` as `enabled: true`, `scope: user`, loaded the display name and default prompt from `agents/openai.yaml`, and reported **0 errors**. The check started no model turn and changed no configuration. This records one tested environment; it does not establish a minimum supported version or guarantee discovery in other hosts.
+For **4.0**, on **2026-09-11**, a read-only `skills/list` request with `forceReload: true` to Codex CLI app-server **0.153.4** on **Windows 10.0.19045** discovered `$CODEX_HOME/skills/codex-mp-implement/SKILL.md` as `enabled: true`, `scope: user`, loaded the display name and default prompt from `agents/openai.yaml`, and reported **0 errors**. The check started no model turn and changed no configuration. This records one tested environment; it does not establish a minimum supported version or guarantee discovery in other hosts.
+
+For **4.1**, on **2026-12-19** we copied the four packaged runtime files into an isolated temporary `$CODEX_HOME/skills/codex-mp-implement/` on Windows. The files matched the built package byte for byte. Codex CLI **0.153.4** app-server returned one matching enabled user skill with the expected name and prompt, and zero discovery errors. No model turn ran. This confirms discovery using the standard user directory in that environment. It does not test a different CLI, a desktop runtime, or a full implementation.
 
 Keep installations independent across CLI environments. Do not copy the entire repository into both skill directories or link both CLIs to the same runtime files. This installation makes no changes to `config.toml`, hooks, CLI binaries, model configuration, or other installed skills.
 
@@ -45,7 +47,7 @@ For a legacy entry, read its inter-skill composition and engine reference, then 
 
 ## Evidence and limits
 
-The [archived evaluation notes](../evals/codex-mp-implement/README.md) and [scenario data](../evals/codex-mp-implement/scenarios.json) record the local Astra/high audit. It compared eight simulated before/after decision scenarios:
+The [archived evaluation notes](../evals/codex-mp-implement/README.md) and [scenario data](../evals/codex-mp-implement/scenarios.json) record the 4.0 Astra/high audit. It compared eight simulated before/after decisions.
 
 1. A self-imposed time checkpoint while a small real fix remains.
 2. Implementation when delegation tools are unavailable.
@@ -58,7 +60,7 @@ The [archived evaluation notes](../evals/codex-mp-implement/README.md) and [scen
 
 One additional focused check covered proportionate verification for low-impact delegated changes: a static wording change does not require invented red/green tests, while existing project checks still apply.
 
-These are **simulated instruction-following checks**, not a real multi-hour implementation pipeline or proof of compatibility with every Codex host. Repository CI covers static validation, deterministic packaging, and Node unit tests; it does not call LLM APIs or rerun the Astra scenarios. Actual project integration, long-run recovery, and runtime skill discovery must be verified in their target environments.
+The [December review](./upstream-2026-12.md) distinguishes instruction checks from executable tests. CI validates files, stages the package and runs Node tests with simulated host and reviewer responses. It makes no LLM API calls. Neither evaluation establishes real multi-hour reliability or cross-host compatibility.
 
 ## Attribution
 

@@ -10,13 +10,13 @@ Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[M
 
 | エントリポイント | 起動する環境 | 実行方式 | 用途 |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | メインセッションを中心に、必要に応じて範囲を限定したネイティブエージェントを使用 | 承認済み spec や複数段階の実装を Codex 内で直接実行する、独立したローカル v4 |
-| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow。利用不可時は `subagent-driven-development` にフォールバック | 既存の PRD → PR パイプライン。レビューとマージ方針を維持 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | メインセッションを中心に、必要に応じて範囲を限定したネイティブエージェントを使用 | 承認済み spec や複数段階の実装を Codex 内で直接実行する、独立したローカル v4.1 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | コミットが許可されている場合は Workflow、その他の場合は逐次実行 | 承認済み要件から検証済みのローカル成果物または許可済み PR まで |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 既存の Kimi パイプライン |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code** から Codex を呼び出す | Claude が制御し、`codex:rescue` とアドバーサリアルレビューで Codex に委任 | 既存のブリッジ経由のルート。Codex から直接起動する入口ではない |
 | [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | 旧スキルの要件を満たすホスト | worktree とレビュー機能に依存する単一 issue のループ | 分解済みの 1 件の issue。すべての実行環境との互換性は未確認 |
 
-既存の 4 個の入口と 5 個のサポートスキルは、ファイルと動作を維持します。新しい Codex 入口には独自の契約があります。[互換性と由来](./docs/compatibility.md)を参照してください。
+5 個の入口はそれぞれ独立したファイルを使います。親仕様の継承、早期デモ、修正後の範囲の再確認については [12 月の変更点](./docs/upstream-2026-12.md)、各環境の要件については[互換性](./docs/compatibility.md)をご覧ください。
 
 ## Codex 入口の動作
 
@@ -32,7 +32,7 @@ Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[M
 
 ## 環境別のインストール
 
-まずリポジトリをクローンし、選んだ入口と必要な依存関係だけをインストールします。
+インストール前にレビュー済みのリビジョンを選びます。通常のクローンでは既定のブランチが選ばれます。4.1 のプレビューを試す場合、ブランチが利用できる間は下の `git clone` の直後に `--branch feat/codex-native-skill` を追加してください。
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -89,15 +89,15 @@ $codex-mp-implement path/to/approved-prd.md
 - `using-git-worktrees`：隔離された作業領域。
 - `verification-before-completion`：完了の主張より先に証拠を確認。
 - `requesting-code-review` と `receiving-code-review`：独立レビューと、証拠に基づく指摘への対応。
-- `subagent-driven-development`：Workflow が使えない場合の旧フォールバックエンジン。
+- `subagent-driven-development` は Workflow が使えない場合やコミットの許可がない場合の逐次実行用です。
 
 Jesse Vincent の [Superpowers](https://github.com/obra/superpowers)を mattpocock-skills スタイルのプレーンな Markdown に翻案したもので、帰属表示を保持しています。
 
 ## バージョンと検証
 
-旧スキル群は上流 **v1.1.0** の基準を維持します。**Codex v4 / `4.0` は本プロジェクトのローカルな翻案バージョン**であり、Matt の v1.2.x の考え方と、OpenAI 公式 Astra ガイダンスに照らした 2026-09-07 のローカル監査を参考にしています。Matt 公式の v4 や OpenAI の認証を意味しません。
+**Codex 4.1** はこのプロジェクト独自のバージョンです。Matt の **v1.3.2** とその後の `6634aff3` までの変更を選択的に取り込みました。Codex 用の入口は単独で導入でき、選択したモデルを引き続き使います。
 
-監査の対象は **Astra/high による変更前後の模擬シナリオ 8 件と、低リスクな変更のテストに関する追加確認 1 件**です。このバージョンで実際の数時間にわたる実装パイプラインは検証していません。[互換性の説明](./docs/compatibility.md)に範囲と評価証拠へのリンクを記載しています。
+[9 月の評価](./evals/codex-mp-implement/README.md)は 4.0 向けの Astra/high の模擬シナリオ 8 件と追加確認 1 件です。[12 月の比較](./docs/upstream-2026-12.md)とワークフローテストでは個別の判断と障害時の挙動を調べました。実際に数時間かかるタスクの一貫した動作は未検証です。
 
 Node.js 22 以降で、リポジトリの検証とパッケージ作成を実行できます。
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI は静的検証、パッケージ作成、Node の単体テストを実行し、LLM API は呼び出しません。生成先は `dist/codex-mp-implement-4.0/` で、4 ファイルの実行ディレクトリ、`LICENSE`、`NOTICE.md`、単独で読める `INSTALL.md` が含まれます。このコマンドは release をアップロードしたり公開したりしません。
+CI は静的検証、パッケージ作成、Node の単体テストを実行し、LLM API は呼び出しません。生成先は `dist/codex-mp-implement-4.1/` で、4 ファイルの実行ディレクトリ、`LICENSE`、`NOTICE.md`、単独で読める `INSTALL.md` が含まれます。このコマンドは release をアップロードしたり公開したりしません。
 
 ## クレジットとライセンス
 

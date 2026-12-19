@@ -7,18 +7,27 @@ description: Dispatch an independent reviewer subagent over a diff. Use when com
 
 > **Adapted skill** — discipline originating in Superpowers v5.1.0 (MIT, Jesse Vincent), rewritten in mattpocock-skills style. Drives the independent review in `/mp-implement-issue` step 8 and the code-quality reviewer in `/mp-implement` Phase 3 (via `subagent-driven-development`).
 
-An independent reviewer checks the work before merge — self-review doesn't count. Review early, review often: after each task or slice, and always before merge to main.
+Request independent review for a meaningful change. Reuse an existing review covering the same final state and scope.
 
 The reviewer is a subagent with fresh context, so it gets a crafted brief, not your session history. Fresh eyes on the work product are what make the review independent; your reasoning so far is noise to it.
 
 ## Fix the range first
 
+Pin the starting commit and record existing edits before work. For a branch review, resolve the merge base with the intended target. Verify the SHA and include every relevant session commit plus pending changes.
+
 ```bash
-BASE_SHA=$(git merge-base origin/main HEAD)  # the slice's branch point
-HEAD_SHA=$(git rev-parse HEAD)
+# Set BASE_SHA to the recorded start or the resolved merge base.
+git rev-parse --verify "${BASE_SHA}^{commit}"
+git log --oneline "${BASE_SHA}..HEAD"
+git diff "$BASE_SHA"
+git diff --cached "$BASE_SHA"
+git diff
+git ls-files --others --exclude-standard
 ```
 
-Confirm the base resolves (`git rev-parse $BASE_SHA`) and the three-dot diff (`git diff $BASE_SHA...$HEAD_SHA`) is non-empty before dispatching. A bad ref or empty diff fails here, not inside the subagent.
+Read relevant new files and separate prior unrelated edits using the initial snapshot. A clean committed range can still contain a pending implementation. If the entire scope is empty, check the base and verify whether the requested behavior already exists.
+
+Resolve tracker settings through the project's pointers. Include the ticket, linked spec, explicit exclusions and applicable standards, especially CODING_STANDARDS.md and CONTRIBUTING.md.
 
 ## Dispatch the reviewer
 
@@ -32,11 +41,10 @@ You are reviewing a change before merge. Work from this brief and the repo only.
 ## Requirements
 {PLAN_OR_REQUIREMENTS — issue body, acceptance criteria, or plan file}
 ## Diff under review
-git diff {BASE_SHA}...{HEAD_SHA}   (commits: git log {BASE_SHA}..{HEAD_SHA} --oneline)
+{Starting SHA, full commit list, tracked and pending changes, relevant new files, pre-existing exclusions}
 
 Report findings as Critical (must fix) / Important (fix before proceeding) /
-Minor (later), each with file:line, why it matters, and the fix. Severity is
-actual, not diplomatic. End with a verdict: ready to merge, or what changes first.
+Minor (later), each with file:line, why it matters, and the fix. Tie blockers to a demonstrated failure or binding rule. Keep design preferences advisory. End with a verdict: ready to merge, or what changes first.
 ```
 
 ## Split big reviews into axes

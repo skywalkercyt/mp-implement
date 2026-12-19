@@ -1,6 +1,6 @@
 {
   "skill": "codex-mp-implement",
-  "version": "4.0",
+  "version": "4.1",
   "files": [
     "SKILL.md",
     "agents/openai.yaml",

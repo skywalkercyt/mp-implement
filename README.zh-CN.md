@@ -10,13 +10,13 @@
 
 | 入口 | 从哪里启动 | 执行方式 | 适用场景 |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | 主会话推进，需要时使用有明确边界的原生子代理 | 在 Codex 内直接实现已批准的 spec 或多步任务；独立的本地 v4 |
-| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow；不可用时回退到 `subagent-driven-development` | 现有 PRD 到 PR 流水线，保留其评审和合并策略 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | 主会话推进，需要时使用有明确边界的原生子代理 | 在 Codex 内直接实现已批准的 spec 或多步任务；独立的本地 v4.1 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | 允许提交时可用 Workflow，否则按顺序执行 | 从已确认的需求到可验证的本地结果，获授权后可交付 PR |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 现有 Kimi 流水线 |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**，调用 Codex | Claude 协调，通过 `codex:rescue` 和对抗性评审委托 Codex | 现有桥接路线；不是直接在 Codex 中启动的入口 |
 | [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | 满足旧技能要求的宿主 | 单 issue 回路，依赖 worktree 和评审能力 | 已拆解的单个 issue；尚未确认兼容所有运行环境 |
 
-4 个旧入口和 5 个支持技能保留现有文件与行为。新增 Codex 入口有独立约定，详见[兼容性与来源说明](./docs/compatibility.md)。
+5 个入口分别维护自己的运行文件。[12 月升级对照](./docs/upstream-2026-12.md)说明了如何继承父需求、尽早交付可用结果，以及修复后怎样复核范围。各运行环境的要求见[兼容性说明](./docs/compatibility.md)。
 
 ## Codex 入口如何工作
 
@@ -32,7 +32,7 @@
 
 ## 按环境安装
 
-先克隆仓库，再只安装所选入口及其必需依赖：
+安装前请选定已经审阅的版本。普通克隆会取默认分支。要使用 4.1 预览版，可在分支仍可用时，在下方 `git clone` 后加上 `--branch feat/codex-native-skill`。
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -89,15 +89,15 @@ $codex-mp-implement path/to/approved-prd.md
 - `using-git-worktrees`：隔离工作区。
 - `verification-before-completion`：完成声明之前先提供证据。
 - `requesting-code-review` 和 `receiving-code-review`：独立评审，以及依据证据处理发现。
-- `subagent-driven-development`：Workflow 不可用时的旧版回退引擎。
+- `subagent-driven-development` 在 Workflow 不可用或没有提交授权时提供串行执行流程。
 
 它们改编自 Jesse Vincent 的 [Superpowers](https://github.com/obra/superpowers)，采用 mattpocock-skills 风格的纯 Markdown，并保留归属说明。
 
 ## 版本与验证
 
-旧技能家族保留上游 **v1.1.0** 基线。**Codex v4 / `4.0` 是本项目的本地改编版本**，参考 Matt 的 v1.2.x 思想，以及 2026-09-07 对照 OpenAI 官方 Astra 指南进行的本地审计。它不是 Matt 官方 v4，也不表示获得 OpenAI 认证。
+**Codex 4.1** 是本仓库维护的版本。这次选择性吸收了 Matt 的 **v1.3.2** 和之后截至 `6634aff3` 的改动。Codex 入口仍可独立安装，沿用你选择的模型和推理强度。
 
-审计覆盖 **8 个 Astra/high 模拟前后对比场景，加 1 个低风险测试检查**。这个版本没有完成真实多小时实现流水线验证。[兼容性说明](./docs/compatibility.md)记录了边界，并链接到评估证据。
+[9 月审计](./evals/codex-mp-implement/README.md)覆盖 4.0 的 8 个 Astra/high 模拟场景和 1 个专项检查。[12 月对照](./docs/upstream-2026-12.md)和工作流测试验证了具体决策和失败场景。尚未跑过真实的多小时端到端任务。
 
 使用 Node.js 22 或更新版本执行仓库检查与打包：
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI 只运行静态验证、打包和 Node 单元测试，不调用 LLM API。打包输出 `dist/codex-mp-implement-4.0/`，其中包含由 4 个文件组成的运行目录、`LICENSE`、`NOTICE.md` 和可独立阅读的 `INSTALL.md`。该命令不会上传或发布 release。
+CI 只运行静态验证、打包和 Node 单元测试，不调用 LLM API。打包输出 `dist/codex-mp-implement-4.1/`，其中包含由 4 个文件组成的运行目录、`LICENSE`、`NOTICE.md` 和可独立阅读的 `INSTALL.md`。该命令不会上传或发布 release。
 
 ## 致谢与许可证
 
