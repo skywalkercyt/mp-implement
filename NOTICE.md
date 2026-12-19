@@ -25,8 +25,9 @@ selected changes through v1.3.2 and commit
 The independent `skills/codex-mp-implement` entry builds on Matt Pocock's
 engineering methodology. The 4.0 adaptation drew on v1.2.x and a local
 September 2026 audit informed by official OpenAI Astra guidance. Version 4.1
-adds the December updates. These are local version numbers. Users can
-install this entry without installing other skills.
+incorporated the December upstream changes. Version 4.2 clarifies direct
+requirements and recovery after a handoff. These versions are local to
+this project. Users can install this entry without other skills.
 
 ## superpowers
 

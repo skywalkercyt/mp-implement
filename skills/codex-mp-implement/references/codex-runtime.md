@@ -6,11 +6,11 @@ Consult this for delegation, workspace isolation, and long-run recovery. The liv
 
 Keep cohesive work in the main session. Delegate bounded independent exploration or review alongside useful local work. Missing tools mean local execution with an honest review limitation, not RUNTIME_BLOCKED or a foreign agent CLI.
 
-Give each independent ticket or review a fresh context when available (fork_turns set to none). Pass the ticket and parent constraints, accessible source pointers, working directory, allowed actions and expected evidence. Resume the same worker for targeted fixes when useful. Context isolation does not isolate files.
+Give each independent task or review a fresh context when available (fork_turns set to none). Pass the approved request or spec, any applicable ticket and parent constraints, accessible source pointers, working directory, allowed actions, remaining limits and expected evidence. Resume the same worker for targeted fixes when useful. Context isolation does not isolate files.
 
 Preserve the user's selected model and effort, including Astra or a later selection, and explicit per-role choices. For isolated dispatches, forward the effective selection when supported. Omit parameters only when the runtime confirms intended inheritance. Never silently route reasoning work to an older/cheaper model. If a requested model is unavailable, explain the limitation and continue useful local work.
 
-Use available spawn/followup/message/list/interrupt tools according to their descriptions. Reuse the original implementer for fixes where practical. Do not duplicate active writers. Workers ask the controller for additional delegation instead of creating duplicate review seats.
+Use the host's available agent controls. Record each assignment before dispatch and its returned identity. Reuse the original implementer for fixes where practical. The controller owns delegation and prevents duplicate writers.
 
 ## Workspace ownership
 
@@ -24,11 +24,19 @@ For parallel delivery, identify one integration owner and a common integration t
 
 ## Durable progress
 
-Reuse the existing progress file. For work needing recovery, keep one checkpoint in the project's established scratch/run location. Avoid redundant report trees and configuration or hook edits.
+When a handoff, blocker or stop limit requires recovery, reuse the project's progress file. If none exists, keep one checkpoint in its usual scratch location. If writing is disallowed, give the handoff in chat. Redact secrets.
 
-Record timestamp, spec and ticket pointers, authorization, workspace/base, completed criteria and evidence, current owner, unresolved findings, next action and runnable entry. Redact secrets. On resume re-read changed specs and verify branch, issue and PR state before relying on old claims.
+Include these details in the handoff.
 
-Register delegated actions before dispatch, record returned identities, and include final review/integration actions. On resume, reconcile the checkpoint with live agents, files/diffs, and evidence. Carry forward the latest approval scope and remaining retry budget. Resume the first unfinished action. Never replay a completed action or force context clearing.
+- Timestamp, approved request or spec, any applicable ticket, non-goals, workspace, starting state and current owner.
+- Selected model and reasoning effort, including any role overrides. Distinguish the requested settings from what the host confirms. Record unobservable values as unknown.
+- Current action, its status and any pending worker or request IDs. Record the latest authorization, its source and scope, and what is paused or prohibited.
+- For each applicable limit (attempts, time or cost), record the amount used and the amount remaining separately, plus any deadline. Keep zero explicit. Mark missing values unknown, preserve known values and never assume an unknown balance is available. Do not invent limits.
+- Completed criteria, runnable entry, verified version, commands, exit codes and results. Name each open blocker, the exact condition for resuming and the next permitted action.
+
+On resume, read the latest user decisions, project rules and source requirements before acting. Reconcile the checkpoint with the live model settings, agents, logs, workspace, inputs and any relevant tracker state. A checkpoint cannot grant authority. If permission narrows, pause affected work and relay the restriction to active workers within your authority. Confirm their state before resuming or replacing them.
+
+Count a dispatched attempt even if its receipt is missing. Check permitted evidence before retrying an uncertain operation. Never repeat a side effect while its outcome is unknown or its allowance is exhausted. A new allowance requires explicit authorization. Never reset spent attempts on handoff. Continue independent authorized work and resume the first unfinished item whose conditions are met. Preserve valid evidence for unchanged work.
 
 NEEDS_CONTEXT names missing information. Look up facts; route product decisions to the user and continue independent work. A repeated context request alone is not a blocker. Current user steering remains authoritative.
 

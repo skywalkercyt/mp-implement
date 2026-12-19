@@ -18,17 +18,17 @@ This repository contains **five entry points and five support skills**. Each hos
 
 The original orchestration drew on **mattpocock/skills v1.1.0**. The December revision adopts selected upstream changes through **v1.3.2** and `6634aff3`. Workflow, AgentSwarm and the Codex bridge keep separate runtime contracts. A local Markdown tracker requires no remote writes.
 
-**Codex 4.1** is maintained in this repository. Version 4.0 drew on Matt's v1.2.x engineering ideas and a local audit on **2026-09-07** using OpenAI Astra guidance. These numbers refer to our adaptation only. They imply no upstream release or certification.
+**Codex 4.2** is maintained here. It adds direct requirements and recovery guidance to 4.1. Version 4.0 drew on Matt's v1.2.x engineering ideas and a local audit on **2026-09-07** using OpenAI Astra guidance. Version numbers identify this adaptation only.
 
-| Concern | Codex-native 4.1 contract |
+| Concern | Codex-native 4.2 contract |
 |---|---|
-| Delivery | Establish approved criteria and expose the first usable slice early; keep working until the requested result is complete. |
+| Delivery | Start with the approved request or PRD. For a ticket, include the parent constraints. Share the first runnable result and continue through all criteria. |
 | Scope and authority | Resolve repository facts and routine choices independently; preserve user authorization. Commit and push require explicit authorization. |
 | Orchestration | Keep cohesive work in the main session. Use bounded independent agents when useful and available; missing delegation tools leave a disclosed review gap, not an automatic implementation blocker. |
 | Models and tools | Preserve the user's selected model and effort, including Astra or a later selection. The live tool schema and supported inheritance rules take precedence over stale model routing or assumed parameters. |
 | Review | Seek focused independent review for meaningful changes where available. Fix evidenced defects to convergence and defer unsupported enhancements; do not duplicate review of an unchanged diff. |
 | Verification | Use checks proportionate to risk and meet project requirements. Reuse valid evidence for the same unchanged state; synthetic results do not satisfy real integration criteria. |
-| Recovery | Use native progress and goal controls; create a goal only when requested. Time checkpoints prompt reassessment, not an invented stopping rule. |
+| Recovery | Keep the current action, authority, model, effort, remaining limits and exact resume condition together. Check live evidence before resuming. Use native progress controls and create a goal only when requested. |
 | Dependencies | The four runtime files are sufficient. Workflow, fixed dual-review stages, a closing architecture pass, and upstream skill installation are not prerequisites of this entry. |
 
 Read the [Codex skill](../skills/codex-mp-implement/SKILL.md), [runtime reference](../skills/codex-mp-implement/references/codex-runtime.md), and [delegation briefs](../skills/codex-mp-implement/references/agent-prompts.md) for the complete contract.
@@ -40,6 +40,8 @@ Use the [standalone Codex installation guide](./install-codex.md) to copy only t
 For **4.0**, on **2026-09-11**, a read-only `skills/list` request with `forceReload: true` to Codex CLI app-server **0.153.4** on **Windows 10.0.19045** discovered `$CODEX_HOME/skills/codex-mp-implement/SKILL.md` as `enabled: true`, `scope: user`, loaded the display name and default prompt from `agents/openai.yaml`, and reported **0 errors**. The check started no model turn and changed no configuration. This records one tested environment; it does not establish a minimum supported version or guarantee discovery in other hosts.
 
 For **4.1**, on **2026-12-19** we copied the four packaged runtime files into an isolated temporary `$CODEX_HOME/skills/codex-mp-implement/` on Windows. The files matched the built package byte for byte. Codex CLI **0.153.4** app-server returned one matching enabled user skill with the expected name and prompt, and zero discovery errors. No model turn ran. This confirms discovery using the standard user directory in that environment. It does not test a different CLI, a desktop runtime, or a full implementation.
+
+For **4.2**, on **2026-12-19** we checked all seven package files against their sources. Codex CLI **0.153.4** on Windows discovered one enabled user skill with the expected prompt and zero errors in a temporary user directory. The [4.2 implementation and recovery exercise](../evals/codex-mp-implement/4.2.md) ran separately in fresh GPT-6.3 Astra sessions with Persistent effort.
 
 Keep installations independent across CLI environments. Do not copy the entire repository into both skill directories or link both CLIs to the same runtime files. This installation makes no changes to `config.toml`, hooks, CLI binaries, model configuration, or other installed skills.
 
@@ -60,7 +62,7 @@ The [archived evaluation notes](../evals/codex-mp-implement/README.md) and [scen
 
 One additional focused check covered proportionate verification for low-impact delegated changes: a static wording change does not require invented red/green tests, while existing project checks still apply.
 
-The [December review](./upstream-2026-12.md) distinguishes instruction checks from executable tests. CI validates files, stages the package and runs Node tests with simulated host and reviewer responses. It makes no LLM API calls. Neither evaluation establishes real multi-hour reliability or cross-host compatibility.
+The [December review](./upstream-2026-12.md) covers the 4.1 decisions. CI validates files, stages the package and runs Node tests with simulated host and reviewer responses. It makes no LLM API calls. Short local exercises do not establish multi-hour reliability or cross-host compatibility.
 
 ## Attribution
 

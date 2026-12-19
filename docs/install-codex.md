@@ -1,6 +1,6 @@
-# Install codex-mp-implement 4.1
+# Install codex-mp-implement 4.2
 
-This guide installs the standalone `codex-mp-implement` skill for direct use in Codex. Version `4.1` identifies this project's local adaptation.
+This guide installs the standalone `codex-mp-implement` skill for direct use in Codex. Version `4.2` identifies this project's local adaptation.
 
 Install only the `codex-mp-implement/` directory. Its four runtime files are:
 
@@ -16,7 +16,7 @@ No other skill, CLI change, hook, model setting, or `config.toml` edit is requir
 
 ## Choose the source
 
-Select the revision you reviewed. The default clone uses the default branch. For the 4.1 preview, insert `--branch feat/codex-native-skill` after `git clone` while that branch is available. To pin a reviewed revision, run `git checkout --detach <full-commit-SHA>` in the fresh clone with the actual SHA. Verify that `skills/codex-mp-implement/SKILL.md` declares 4.1 before copying.
+Select the revision you reviewed. The default clone uses the default branch. For the 4.2 preview, insert `--branch feat/codex-native-skill` after `git clone` while that branch is available. To pin a reviewed revision, run `git checkout --detach <full-commit-SHA>` in the fresh clone with the actual SHA. Verify that `skills/codex-mp-implement/SKILL.md` declares 4.2 before copying.
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -34,7 +34,7 @@ npm test
 npm run pack:codex
 ```
 
-The output is `dist/codex-mp-implement-4.1/`. These commands build a local package; they do not upload or publish a release. Installing an already extracted package requires no Node.js or npm.
+The output is `dist/codex-mp-implement-4.2/`. These commands build a local package; they do not upload or publish a release. Installing an already extracted package requires no Node.js or npm.
 
 ## Choose the destination
 
@@ -115,16 +115,18 @@ If a destination already exists, stop and compare its files with the selected so
 
 ## Confirm discovery and use
 
-Check that the installed folder contains the four runtime files listed above and that `SKILL.md` declares version `4.1`. In Codex CLI or the IDE extension, open `/skills` and select `codex-mp-implement`, or include the explicit mention in a prompt:
+Check that the installed folder contains the four runtime files listed above and that `SKILL.md` declares version `4.2`. In Codex CLI or the IDE extension, open `/skills` and select `codex-mp-implement`, or include the explicit mention in a prompt:
 
 ```text
 $codex-mp-implement path/to/approved-prd.md
 ```
 
-Codex normally detects skill changes automatically. If the skill does not appear, restart the session and check the host's discovery location and duplicate skill names. Do not solve discovery problems by copying all skills, adding hooks, or changing the model configuration.
+An approved PRD or a self-contained request is enough unless the project requires a tracker. If you supply a ticket, include its project or link. For work that pauses, keep the same authorized checkpoint with the model, reasoning effort, current action, remaining limits and resume condition.
+
+Codex normally detects skill changes automatically. If the skill does not appear, restart the session and check the host's discovery location and duplicate skill names. Avoid adding hooks or changing model configuration for discovery.
 
 This entry runs the work inside Codex with the selected model and reasoning effort. `deepseek-mp-implement` is a separate legacy entry invoked from Claude Code that delegates through its Codex bridge. Installing this package does not install that bridge.
 
 ## Validation limits
 
-The September audit covered eight simulated Astra/high scenarios and one focused check of the previous release. Version 4.1 adds instruction scenarios and scripted workflow tests. Repository CI makes no model calls. Check discovery and project integration in your own environment. A real multi-hour implementation run remains unverified.
+Repository CI validates files, builds the standalone package and runs Node tests without calling models. Check skill discovery and real integration in your target environment. Short local exercises cannot establish multi-hour reliability.

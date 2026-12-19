@@ -10,7 +10,7 @@
 
 | 入口 | 从哪里启动 | 执行方式 | 适用场景 |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | 主会话推进，需要时使用有明确边界的原生子代理 | 在 Codex 内直接实现已批准的 spec 或多步任务；独立的本地 v4.1 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | 主会话推进，需要时使用有明确边界的原生子代理 | 在 Codex 内直接实现已批准的需求或 PRD。独立版本 4.2 |
 | [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | 允许提交时可用 Workflow，否则按顺序执行 | 从已确认的需求到可验证的本地结果，获授权后可交付 PR |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 现有 Kimi 流水线 |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**，调用 Codex | Claude 协调，通过 `codex:rescue` 和对抗性评审委托 Codex | 现有桥接路线；不是直接在 Codex 中启动的入口 |
@@ -20,7 +20,7 @@
 
 ## Codex 入口如何工作
 
-`codex-mp-implement` 记录验收标准、非目标、首个可运行切片和验证命令。它自行查明仓库事实、处理常规实现选择，沿用已有授权，只对实质影响产品、风险或权限的缺失决策提问。commit 和 push 需要明确授权。
+可以直接给出已确认的需求或 PRD。只有任务涉及工单时才读取对应工单及父级约束，项目另有明确要求时按项目执行。实现和评审都以同一份需求为准。提交和推送需要明确授权。
 
 紧密相关的实现留在主会话，保持用户选择的模型与推理强度。独立探索和有意义的评审可以使用边界明确的子代理。委派以当前工具 schema 为准；工具不可用时继续本地实现，并说明独立评审缺口。
 
@@ -32,7 +32,7 @@
 
 ## 按环境安装
 
-安装前请选定已经审阅的版本。普通克隆会取默认分支。要使用 4.1 预览版，可在分支仍可用时，在下方 `git clone` 后加上 `--branch feat/codex-native-skill`。
+安装前请选定已经审阅的版本。普通克隆会取默认分支。要使用 4.2 预览版，可在分支仍可用时，在下方 `git clone` 后加上 `--branch feat/codex-native-skill`。
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -95,9 +95,9 @@ $codex-mp-implement path/to/approved-prd.md
 
 ## 版本与验证
 
-**Codex 4.1** 是本仓库维护的版本。这次选择性吸收了 Matt 的 **v1.3.2** 和之后截至 `6634aff3` 的改动。Codex 入口仍可独立安装，沿用你选择的模型和推理强度。
+**Codex 4.2** 沿用 4.1 的独立安装方式。交接时记录模型、推理强度、当前动作、剩余额度和恢复条件。恢复时先核对最新授权和实际执行记录，避免重复请求。
 
-[9 月审计](./evals/codex-mp-implement/README.md)覆盖 4.0 的 8 个 Astra/high 模拟场景和 1 个专项检查。[12 月对照](./docs/upstream-2026-12.md)和工作流测试验证了具体决策和失败场景。尚未跑过真实的多小时端到端任务。
+[4.2 实测记录](./evals/codex-mp-implement/4.2.md)覆盖直接 PRD 开发、跨会话恢复和额度检查。另见 [4.0 历史评估](./evals/codex-mp-implement/README.md)及 [4.1 上游对照](./docs/upstream-2026-12.md)。尚未验证连续数小时的可靠性。
 
 使用 Node.js 22 或更新版本执行仓库检查与打包：
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI 只运行静态验证、打包和 Node 单元测试，不调用 LLM API。打包输出 `dist/codex-mp-implement-4.1/`，其中包含由 4 个文件组成的运行目录、`LICENSE`、`NOTICE.md` 和可独立阅读的 `INSTALL.md`。该命令不会上传或发布 release。
+CI 只运行静态验证、打包和 Node 单元测试，不调用 LLM API。打包输出 `dist/codex-mp-implement-4.2/`，其中包含由 4 个文件组成的运行目录、`LICENSE`、`NOTICE.md` 和可独立阅读的 `INSTALL.md`。该命令不会上传或发布 release。
 
 ## 致谢与许可证
 

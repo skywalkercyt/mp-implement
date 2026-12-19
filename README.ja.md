@@ -10,7 +10,7 @@ Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[M
 
 | エントリポイント | 起動する環境 | 実行方式 | 用途 |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | メインセッションを中心に、必要に応じて範囲を限定したネイティブエージェントを使用 | 承認済み spec や複数段階の実装を Codex 内で直接実行する、独立したローカル v4.1 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | メインセッションを中心に、必要に応じて範囲を限定したネイティブエージェントを使用 | 承認済みの依頼や PRD、チケットを Codex 内で実装。独立版 4.2 |
 | [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | コミットが許可されている場合は Workflow、その他の場合は逐次実行 | 承認済み要件から検証済みのローカル成果物または許可済み PR まで |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 既存の Kimi パイプライン |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code** から Codex を呼び出す | Claude が制御し、`codex:rescue` とアドバーサリアルレビューで Codex に委任 | 既存のブリッジ経由のルート。Codex から直接起動する入口ではない |
@@ -20,7 +20,7 @@ Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[M
 
 ## Codex 入口の動作
 
-`codex-mp-implement` は受け入れ基準、対象外の事項、最初の実行可能なスライス、検証コマンドを記録します。リポジトリの事実や通常の実装判断は自ら解決し、既存の許可を引き継ぎます。質問するのは、製品、リスク、権限に実質的な影響を与える未決定事項がある場合です。commit と push には明示的な許可が必要です。
+承認済みの依頼や PRD をそのまま使えます。チケットがある場合は親仕様の制約も確認し、プロジェクト固有の要件を守ります。実装とレビューには同じ要件を使用します。コミットとプッシュには明示的な許可が必要です。
 
 密接に関連する実装は、ユーザーが選んだモデルと推論強度を保ってメインセッションで進めます。独立した調査や有意義なレビューには、範囲を限定したサブエージェントを利用できます。委任には現在のツール schema が優先されます。ツールが使えなくてもローカルで実装を続け、独立レビューの不足を明示します。
 
@@ -32,7 +32,7 @@ Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[M
 
 ## 環境別のインストール
 
-インストール前にレビュー済みのリビジョンを選びます。通常のクローンでは既定のブランチが選ばれます。4.1 のプレビューを試す場合、ブランチが利用できる間は下の `git clone` の直後に `--branch feat/codex-native-skill` を追加してください。
+インストール前にレビュー済みのリビジョンを選びます。通常のクローンでは既定のブランチが選ばれます。4.2 のプレビューを試す場合、ブランチが利用できる間は下の `git clone` の直後に `--branch feat/codex-native-skill` を追加してください。
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -95,9 +95,9 @@ Jesse Vincent の [Superpowers](https://github.com/obra/superpowers)を mattpoco
 
 ## バージョンと検証
 
-**Codex 4.1** はこのプロジェクト独自のバージョンです。Matt の **v1.3.2** とその後の `6634aff3` までの変更を選択的に取り込みました。Codex 用の入口は単独で導入でき、選択したモデルを引き続き使います。
+**Codex 4.2** は引き続き単独でインストールできます。引き継ぎにはモデル、推論の強度、実行中の作業、残りの試行回数や予算、再開条件を記録します。再開時には最新の許可と実行記録を確認します。
 
-[9 月の評価](./evals/codex-mp-implement/README.md)は 4.0 向けの Astra/high の模擬シナリオ 8 件と追加確認 1 件です。[12 月の比較](./docs/upstream-2026-12.md)とワークフローテストでは個別の判断と障害時の挙動を調べました。実際に数時間かかるタスクの一貫した動作は未検証です。
+[4.2 の評価](./evals/codex-mp-implement/4.2.md)では PRD からの実装、セッション間の引き継ぎ、再試行の上限を確認しました。[4.0 の評価](./evals/codex-mp-implement/README.md)と [4.1 の上流比較](./docs/upstream-2026-12.md)も参照できます。数時間に及ぶ連続実行は未検証です。
 
 Node.js 22 以降で、リポジトリの検証とパッケージ作成を実行できます。
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI は静的検証、パッケージ作成、Node の単体テストを実行し、LLM API は呼び出しません。生成先は `dist/codex-mp-implement-4.1/` で、4 ファイルの実行ディレクトリ、`LICENSE`、`NOTICE.md`、単独で読める `INSTALL.md` が含まれます。このコマンドは release をアップロードしたり公開したりしません。
+CI は静的検証、パッケージ作成、Node の単体テストを実行し、LLM API は呼び出しません。生成先は `dist/codex-mp-implement-4.2/` で、4 ファイルの実行ディレクトリ、`LICENSE`、`NOTICE.md`、単独で読める `INSTALL.md` が含まれます。このコマンドは release をアップロードしたり公開したりしません。
 
 ## クレジットとライセンス
 

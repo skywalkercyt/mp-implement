@@ -10,7 +10,7 @@ This repository contains **10 skills: 5 entry points and 5 support skills**. Cho
 
 | Entry point | Start in | Execution model | Use it for |
 |---|---|---|---|
-| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | Main session plus bounded native agents when useful | Approved specs or multi-step implementation directly in Codex; self-contained local v4.1 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | Main session plus bounded native agents when useful | Approved requests, PRDs or tickets in Codex. Standalone version 4.2 |
 | [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow for authorized commits, serial fallback otherwise | From approved requirements to a verified local result or authorized PR |
 | [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | The existing Kimi pipeline |
 | [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**, calling Codex | Claude coordinates; `codex:rescue` and adversarial review delegate to Codex | The existing bridge-based route; not the direct Codex entry |
@@ -20,7 +20,7 @@ The five entry points use separate runtime files. The [December comparison](./do
 
 ## How the Codex entry works
 
-`codex-mp-implement` records acceptance criteria, non-goals, the first runnable slice, and verification commands. It resolves repository facts and routine choices independently, preserves existing authorization, and asks only for decisions that materially affect the product, risk, or authority. Commit and push require explicit authorization.
+Start with an approved request or PRD. Resolve linked tickets and parent constraints when applicable. Follow explicit project tracker requirements. Give implementers and reviewers the same source. Commit and push require explicit authorization.
 
 Cohesive work stays in the main session with the user's selected model and effort. Independent exploration and meaningful review may use bounded subagents. The live tool schema governs delegation; if those tools are unavailable, implementation continues locally with an explicit review limitation.
 
@@ -32,7 +32,7 @@ Use a pipeline for approved work with observable acceptance criteria. Resolve op
 
 ## Install for your environment
 
-Clone the repository and select the revision you reviewed before installing. For the 4.1 preview, add `--branch feat/codex-native-skill` after `git clone` while the branch is available. The default clone selects the default branch.
+Clone the repository and select the revision you reviewed before installing. For the 4.2 preview, add `--branch feat/codex-native-skill` after `git clone` while the branch is available. The default clone selects the default branch.
 
 ```sh
 git clone https://github.com/skywalkercyt/mp-implement.git
@@ -95,9 +95,9 @@ They were adapted from Jesse Vincent's [Superpowers](https://github.com/obra/sup
 
 ## Versions and validation
 
-**Codex 4.1** is maintained here. This update adopts selected ideas from Matt’s **v1.3.2** and subsequent changes through `6634aff3`. The Codex entry remains self-contained and keeps your selected model.
+**Codex 4.2** keeps the standalone installation. The handoff records the model, reasoning effort, current action, remaining limits and resumption conditions. Check the latest permissions and evidence before continuing.
 
-The [September audit](./evals/codex-mp-implement/README.md) covered eight simulated Astra/high scenarios and one focused check for 4.0. The [December review](./docs/upstream-2026-12.md) and scripted workflow tests cover specific decisions and failure modes. A real multi-hour implementation run remains unverified.
+The [4.2 evaluation](./evals/codex-mp-implement/4.2.md) covers a direct PRD, handoffs and retry limits. See the [4.0 audit](./evals/codex-mp-implement/README.md) and [4.1 upstream review](./docs/upstream-2026-12.md) for earlier work. Multi-hour reliability remains unverified.
 
 With Node.js 22 or newer, repository checks and packaging are:
 
@@ -108,7 +108,7 @@ npm test
 npm run pack:codex
 ```
 
-CI runs static validation, packaging, and Node unit tests without LLM API calls. Packaging creates `dist/codex-mp-implement-4.1/`, containing the four-file runtime directory, `LICENSE`, `NOTICE.md`, and a standalone `INSTALL.md`. It does not upload or publish a release.
+CI runs static validation, packaging, and Node unit tests without LLM API calls. Packaging creates `dist/codex-mp-implement-4.2/`, containing the four-file runtime directory, `LICENSE`, `NOTICE.md`, and a standalone `INSTALL.md`. It does not upload or publish a release.
 
 ## Credits and license
 
