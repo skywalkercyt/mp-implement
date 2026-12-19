@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Codex MP Implement'
+  short_description: 'Run a bounded, demo-first Codex implementation'
+  default_prompt: 'Use $codex-mp-implement to implement this approved spec end-to-end.'
+
+policy:
+  allow_implicit_invocation: false

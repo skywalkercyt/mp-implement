@@ -2,128 +2,116 @@
 
 **English** | [中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-**AFK implementation pipelines for coding agents** — hand the agent a spec, walk away, come back to merged PRs.
+Implementation workflows for Claude Code, Kimi Code CLI, and Codex, built on [Matt Pocock's engineering skills](https://github.com/mattpocock/skills). Give the agent approved requirements, expose a usable result early, and continue through verification within the authority you grant.
 
-Built on [Matt Pocock's engineering skills](https://github.com/mattpocock/skills). We stand on the shoulders of giants — full credits below.
+## Choose an entry point
 
----
+This repository contains **10 skills: 5 entry points and 5 support skills**. Choose by the environment controlling the work.
 
-## What is this?
-
-[Matt Pocock's skills](https://github.com/mattpocock/skills) teach a coding agent to work like a real engineer: grill the human before building, write a spec, break it into tracer-bullet tickets, TDD one slice at a time, diagnose bugs with tight feedback loops, review before merging. They are deliberately small, composable, and **human-driven** — you chain them by hand:
-
-```
-/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review
-```
-
-**`mp-implement` is the AFK compression of that chain.** You give it a PRD or design doc; it canonicalizes the spec, decomposes it into vertical slices, then runs **waves of parallel subagents** — each slice implemented TDD-style in its own git worktree, spec-reviewed, quality-reviewed, verified against fresh command output, and merged — while you go do something else. It only stops at a small number of explicit human checkpoints.
-
-Matt deliberately does *not* build this layer ("the user stays in control, not the agent"). This repo fills the gap for the moments you *want* to delegate a whole feature. The two layers compose: **this repo depends on Matt's skills and builds on their discipline throughout.**
-
-## The skills
-
-| Skill | Harness | Engine | Use it for |
+| Entry point | Start in | Execution model | Use it for |
 |---|---|---|---|
-| **`mp-implement`** | Claude Code | Workflow tool (structured-output agents; falls back to `subagent-driven-development`) | Full PRD → merged code, end-to-end AFK |
-| **`kimi-mp-implement`** | Kimi Code CLI | `AgentSwarm` stage-swarms + report-block contracts | Same pipeline on Kimi Code |
-| **`deepseek-mp-implement`** | Claude Code + Codex | Planning in-session, implementation delegated to Codex (`codex:rescue` + adversarial review) | When Codex is your preferred execution engine |
-| **`mp-implement-issue`** | any | one subagent chain per slice | Driving a single pre-decomposed issue: "implement #42" |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | Main session plus bounded native agents when useful | Approved specs or multi-step implementation directly in Codex; self-contained local v4 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow; falls back to `subagent-driven-development` | The existing PRD-to-PR pipeline with its review and merge policy |
+| [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | The existing Kimi pipeline |
+| [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**, calling Codex | Claude coordinates; `codex:rescue` and adversarial review delegate to Codex | The existing bridge-based route; not the direct Codex entry |
+| [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | A host meeting the legacy skill's requirements | Single-issue loop with worktree and review dependencies | One already decomposed issue; compatibility with every harness is not established |
 
-All four run the same methodology and the same HITL checkpoints. Synced against upstream [mattpocock/skills](https://github.com/mattpocock/skills) **v1.1.0** (2026-07).
+The four legacy entry points and five support skills retain their existing files and behavior. The new Codex entry has its own contract. See [compatibility and provenance](./docs/compatibility.md).
 
-## When to use it — and when not
+## How the Codex entry works
 
-**Use it when:**
+`codex-mp-implement` records acceptance criteria, non-goals, the first runnable slice, and verification commands. It resolves repository facts and routine choices independently, preserves existing authorization, and asks only for decisions that materially affect the product, risk, or authority. Commit and push require explicit authorization.
 
-- You have a **written spec** (PRD, design doc, detailed issue) with real acceptance criteria, and you want it implemented end-to-end without babysitting.
-- The work decomposes into **several mostly-independent slices** — parallel waves are the whole point of the engine.
-- Your repo has **tests and fast feedback loops** — the verification gate stands on them.
-- You're happy with either merge policy: **auto-merge** behind machine gates (solo repos), or **await-review** where PRs stack up for you to batch-review.
+Cohesive work stays in the main session with the user's selected model and effort. Independent exploration and meaningful review may use bounded subagents. The live tool schema governs delegation; if those tools are unavailable, implementation continues locally with an explicit review limitation.
 
-**Don't use it when:**
+The skill exposes a usable slice early and keeps working through the remaining criteria. Review and testing are proportionate to risk: fix demonstrated defects, defer unsupported enhancements, and reuse valid evidence for the same unchanged code state. A simulated demo cannot satisfy a required real integration. Time checkpoints prompt a progress review, not an automatic stop.
 
-- The problem is still foggy — run Matt's [`/wayfinder`](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md) or `/grill-with-docs` first, then come back with a spec. (The pipeline says so itself at checkpoint 2.)
-- You want to eyeball every diff before it lands — walk Matt's chain by hand instead; that's exactly what it's for.
-- The repo has no tests — the verify gate would have nothing to stand on.
-- It's a one-line fix — just ask the agent directly.
+This entry does not require Workflow, fixed dual-review stages, a closing architecture pass, or another skill installation. The legacy routes continue to use their own phase, review, dependency, and human-checkpoint rules; the single-issue skill has its own consolidated two-axis review.
 
-## How it works
+Use a pipeline for approved work with observable acceptance criteria. Resolve open product decisions first; a tiny edit can simply be a direct request to your agent.
 
-```
-[Phase 0]   Setup check (issue tracker, labels, domain docs)
-[Phase 0.5] Canonicalize input → spec on the tracker      ── HITL if foggy/sparse
-[Phase 1]   Domain alignment (CONTEXT.md, ADRs)           ── HITL if vocabulary missing
-[Phase 2]   Decompose into vertical slices + merge policy ── HITL: you approve the slices
-[Phase 3]   Wave-based AFK implementation:
-              per slice, in its own worktree:
-                TDD implement → spec-compliance review ⇄ fix loop
-                              → multi-lens quality review ⇄ fix loop
-                              → verification gate (fresh, verbatim test output)
-              then harvest → PR → merge per policy → next wave
-[Phase 4]   Closing hygiene (architecture pass, ADRs, report)
+## Install for your environment
+
+Clone the repository once, then install the selected entry and only its required dependencies:
+
+```sh
+git clone https://github.com/skywalkercyt/mp-implement.git
+cd mp-implement
 ```
 
-The safety rails that make AFK survivable:
+Before copying, check whether the destination exists. Compare and back up an existing installation before updating it; preserve local edits. Do not copy the entire `skills/` tree into every CLI or link multiple CLI installations to the same runtime files.
 
-- **Run manifest** — every worktree, branch, agent, and PR is registered before dispatch; cleanup is manifest-scoped, so parallel sessions never stomp each other.
-- **Two reviews before merge, in order** — spec compliance first, then code quality (with a Fowler smell baseline); different failure modes, neither substitutes for the other. Fixes resume the implementer (it keeps its context) and are always re-reviewed.
-- **Verification gate** — no slice counts as done without fresh, verbatim command output. Claims without evidence are treated as invalid.
-- **8 explicit HITL checkpoints** — setup missing, input too sparse, vocabulary missing, slice approval + merge policy, irresolvable ambiguity, load-bearing interface change, stalled agents, architecture candidates. Between checkpoints: no pauses.
-- **Escalation over guessing** — subagents can't ask questions mid-run; they report `BLOCKED` with facts instead of inventing answers.
+### Codex directly
 
-## Install
+Follow the [standalone installation guide](./docs/install-codex.md) for PowerShell or POSIX commands. Copy only `skills/codex-mp-implement/` from a clone, or `codex-mp-implement/` from an extracted standalone package.
 
-**1. Install the upstream skills (required dependency):**
+The independent installation convention here is `$CODEX_HOME/skills` (the user's `.codex/skills` when unset). Current public Codex documentation also describes `.agents/skills` discovery; the guide explains that distinction and the required discovery check. Install one independent copy into a directory your host actually discovers. No upstream skills, CLI changes, hooks, model configuration, or `config.toml` edits are required by this entry.
 
-```bash
-# Claude Code (official plugin marketplace)
-claude plugins install mattpocock-skills
+In Codex CLI or the IDE extension, select it through `/skills`, or mention it explicitly:
 
-# Codex / Kimi Code / other agents
-npx skills@latest add mattpocock/skills
+```text
+$codex-mp-implement path/to/approved-prd.md
 ```
 
-Make sure `setup-matt-pocock-skills` is among them.
+### Claude Code
 
-**2. Install this repo's skills:**
+Select `skills/mp-implement/` or `skills/deepseek-mp-implement/` and read its `SKILL.md`, engine references, and dependency list. Copy the selected entry, including companion files, and the bundled support directories it needs to a Claude Code skill directory such as `~/.claude/skills/` or the project's `.claude/skills/`.
 
-Clone this repo and copy the folders under `skills/` into whatever skills directory your agent reads (e.g. `~/.claude/skills/`, `~/.agents/skills/`, or your project's `.claude/skills/`). The four `*-mp-implement*` skills are the entry points; the five others are bundled dependencies (see below).
+Install the required upstream skills using [Matt's installation instructions](https://github.com/mattpocock/skills), and run `setup-matt-pocock-skills` where the selected route requires repository setup. The deepseek route additionally needs its existing `codex:rescue` / `codex:adversarial-review` bridge and the legacy worker files required by that bridge; arrange independent installed copies for each environment. This repository does not install the bridge.
 
-**3. Once per repo you work on:** run `/setup-matt-pocock-skills` (from Matt's set) so the pipeline knows your issue tracker, triage labels, and domain-doc layout.
-
-**4. Go AFK:**
-
+```text
+/mp-implement path/to/prd.md
+/deepseek-mp-implement path/to/prd.md
 ```
-/mp-implement path/to/prd.md        # Claude Code
-/kimi-mp-implement path/to/prd.md   # Kimi Code CLI
-/deepseek-mp-implement path/to/prd.md   # Codex as execution engine
-/mp-implement-issue #42             # a single slice, by hand
+
+Both commands above start in Claude Code. To start directly in Codex, use `codex-mp-implement`.
+
+### Kimi Code CLI
+
+Read `skills/kimi-mp-implement/SKILL.md` and its `phase3-swarm.md`. Install that directory, its declared upstream dependencies, and only the bundled support directories it needs into the skill location your Kimi environment discovers. Complete its repository setup and confirm the expected `Agent` / `AgentSwarm` tools are available.
+
+```text
+/kimi-mp-implement path/to/prd.md
+```
+
+### A single legacy issue
+
+For `mp-implement-issue`, follow its own dependency list and confirm the target host supports its worktree and reviewer contracts before installing. Its portability has not been validated across all harnesses. In a configured legacy environment:
+
+```text
+/mp-implement-issue #42
 ```
 
 ## Bundled support skills
 
-Matt's set intentionally doesn't cover worktree automation, verification gates, and review-action discipline, so this repo bundles five support skills that fill those gaps. Their disciplines originate in [Superpowers](https://github.com/obra/superpowers) by Jesse Vincent (MIT), but each has been **rewritten from scratch in mattpocock-skills style** — leading words and key rules, no red-flag tables, no hooks, no plugin machinery; just plain markdown the agent reads on demand:
+These five existing support skills are available to the legacy routes as their contracts require. They are not dependencies of `codex-mp-implement`.
 
-- `using-git-worktrees` — isolated workspace per slice
-- `verification-before-completion` — the evidence-before-claims honesty gate
-- `requesting-code-review` / `receiving-code-review` — dispatching reviewers and acting on feedback without performative agreement
-- `subagent-driven-development` — the fallback Phase-3 engine when the Workflow tool is unavailable
+- `using-git-worktrees` — isolated workspaces.
+- `verification-before-completion` — evidence before completion claims.
+- `requesting-code-review` and `receiving-code-review` — independent review and evidence-based handling of findings.
+- `subagent-driven-development` — the legacy fallback engine when Workflow is unavailable.
 
-## Relationship to upstream
+They were adapted from Jesse Vincent's [Superpowers](https://github.com/obra/superpowers) in mattpocock-skills style: plain Markdown, with attribution retained.
 
-This repo tracks [mattpocock/skills](https://github.com/mattpocock/skills) and periodically syncs (currently at **v1.1.0**). The sync policy, informed by how upstream itself evolves as models get stronger:
+## Versions and validation
 
-- **Absorb** upstream's sharpening: the `to-spec`/`to-tickets`/`diagnosing-bugs` vocabulary, seam-first testing, tautological-test anti-patterns, the Fowler smell baseline, facts-vs-decisions grilling, native blocking edges, wide-refactor expand–contract.
-- **Drop** harness tricks that stronger models have internalized: step-by-step TDD narration, pinned model tiers, unverifiable ceremony.
-- **Keep** what only an AFK pipeline needs and upstream deliberately omits: waves, worktrees, the run manifest, sequential dual review gates, the verification gate, and the HITL checkpoint system.
+The legacy family keeps its upstream **v1.1.0** baseline. **Codex v4 / `4.0` is a local adaptation version**, informed by Matt's v1.2.x ideas and a local 2026-09-07 audit against official OpenAI Astra guidance. It is not an official Matt v4 release or an OpenAI certification.
 
-## Credits
+The audit covered **8 Astra/high simulated before/after scenarios plus 1 low-impact testing check**. No real multi-hour implementation pipeline has been validated for this version. [Compatibility notes](./docs/compatibility.md) record the boundaries and link the evaluation evidence.
 
-- **[Matt Pocock](https://github.com/mattpocock)** — the entire methodology (grilling, specs, tickets, TDD at seams, diagnosing bugs, code review, deep modules) comes from his [skills repo](https://github.com/mattpocock/skills) (MIT). He writes about the thinking behind it at [aihero.dev](https://www.aihero.dev/). If you take one thing from this repo, take his skills — this project is an automation layer *on top of* them, not a replacement.
-- **[Jesse Vincent](https://github.com/obra)** — the five bundled support skills are adapted from [Superpowers](https://github.com/obra/superpowers) (MIT).
+With Node.js 22 or newer, repository checks and packaging are:
 
-We stand on the shoulders of giants. Errors in the orchestration layer are ours.
+```sh
+npm ci --ignore-scripts
+npm run validate
+npm test
+npm run pack:codex
+```
 
-## License
+CI runs static validation, packaging, and Node unit tests without LLM API calls. Packaging creates `dist/codex-mp-implement-4.0/`, containing the four-file runtime directory, `LICENSE`, `NOTICE.md`, and a standalone `INSTALL.md`. It does not upload or publish a release.
 
-[MIT](./LICENSE) © skywalkercyt. Upstream attributions in [NOTICE.md](./NOTICE.md).
+## Credits and license
+
+[Matt Pocock](https://github.com/mattpocock/skills) supplies the engineering methodology; his writing is at [aihero.dev](https://www.aihero.dev/). [Jesse Vincent](https://github.com/obra/superpowers) supplies the origins of the five support skills. Both upstream projects are MIT-licensed. The orchestration and Codex adaptation are maintained here.
+
+[MIT](./LICENSE) © skywalkercyt. See [NOTICE.md](./NOTICE.md) for attribution.

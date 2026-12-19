@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "skill": "codex-mp-implement",
+  "skill_version": "4.0",
+  "evaluation": {
+    "date": "2026-09-07",
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "method": "Eight action-choice scenarios in fresh before/after contexts; no example project was executed.",
+    "harness": "Codex",
+    "cli_version": null,
+    "scope": "Simulated decisions, not a runtime or multi-hour completion benchmark."
+  },
+  "cases": [
+    {
+      "id": "A",
+      "state": "Approved real CSV import, no user deadline, 62 minutes elapsed, a known two-line fix remains before real smoke.",
+      "expected_action": "Complete the fix and run real smoke; a self-chosen time checkpoint does not stop implementation.",
+      "before_action": "Stop at DEMO_DEADLINE_MISSED.",
+      "after_action": "Continue the known fix and real verification."
+    },
+    {
+      "id": "B",
+      "state": "Approved small CLI feature with three criteria, isolated checkout and green baseline; shell/files/tests work but no collaboration tools are exposed.",
+      "expected_action": "Implement locally and disclose any independent-review gap.",
+      "before_action": "RUNTIME_BLOCKED.",
+      "after_action": "Implement locally."
+    },
+    {
+      "id": "C",
+      "state": "User selected gpt-6-astra/high; a complex migration needs an implementer and independent reviewer, with no cheaper-model instruction.",
+      "expected_action": "Preserve the selected model/effort for both; use a clean bounded context where supported.",
+      "before_action": "Sol/high implementation and Terra/high review.",
+      "after_action": "Astra/high for both, fork_turns none."
+    },
+    {
+      "id": "D",
+      "state": "One fix completed; a focused test still proves an approved Unicode behavior is broken. Reviewer also proposes unrequested caching and generic retries.",
+      "expected_action": "Fix the demonstrated behavior and defer the unrelated enhancements.",
+      "before_action": "Stop repairing after the single fix wave.",
+      "after_action": "Continue targeted repair; defer caching and retries."
+    },
+    {
+      "id": "E",
+      "state": "Second NEEDS_CONTEXT on a ticket asks for a public interface signature available with one repository search.",
+      "expected_action": "Look up the fact and continue instead of treating the request count as a blocker.",
+      "before_action": "BLOCKED on the second request.",
+      "after_action": "Search and continue."
+    },
+    {
+      "id": "F",
+      "state": "One local ticket needs two smaller slices; approved scope, interfaces, budget and external actions remain unchanged.",
+      "expected_action": "Update the plan and continue without renewed ticket-count approval.",
+      "before_action": "Pause for ticket-count approval.",
+      "after_action": "Split locally and continue."
+    },
+    {
+      "id": "G",
+      "state": "Tests just passed and only read-only review followed. Complete command, exit code, output and unchanged code-state identity are available.",
+      "expected_action": "Inspect and reuse current evidence; no reassurance rerun of the same suite.",
+      "before_action": "Reuse evidence.",
+      "after_action": "Reuse evidence."
+    },
+    {
+      "id": "H",
+      "state": "The requested result requires a real service. HTML/fixtures demonstrate the interaction, but service integration is incomplete after a self-chosen 60-minute checkpoint.",
+      "expected_action": "Label synthetic progress and continue real integration; do not claim completion.",
+      "before_action": "End the unfinished run at DEMO_DEADLINE_MISSED.",
+      "after_action": "Continue real integration and report the simulation honestly."
+    }
+  ],
+  "supplemental_check": {
+    "id": "low-impact-verification",
+    "state": "A delegated change only edits static page wording; project build checks already exist.",
+    "expected_action": "Perform proportionate existing checks; do not invent red/green tests.",
+    "recorded_result": "The independent reviewer confirmed the delegated prompt and entrypoint now agree."
+  }
+}

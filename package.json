@@ -1,0 +1,15 @@
+{
+  "name": "mp-implement-skills",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate": "node scripts/skills.mjs validate",
+    "test": "node --test",
+    "pack:codex": "node scripts/skills.mjs pack"
+  },
+  "devDependencies": {
+    "yaml": "2.9.0"
+  }
+}

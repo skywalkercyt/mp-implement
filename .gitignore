@@ -3,3 +3,4 @@
 .kimi/
 .claude/mp-run-*
 node_modules/
+dist/

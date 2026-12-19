@@ -2,128 +2,116 @@
 
 [English](./README.md) | **中文** | [日本語](./README.ja.md)
 
-**面向编码智能体的 AFK 实现流水线**——把 spec 交给 agent，你去忙别的，回来时 PR 已合并。
+面向 Claude Code、Kimi Code CLI 和 Codex 的实现工作流，基于 [Matt Pocock 的工程技能集](https://github.com/mattpocock/skills)。把已批准的需求交给 agent，尽早交付可用结果，并在授权范围内推进到验证完成。
 
-基于 [Matt Pocock 的工程技能集](https://github.com/mattpocock/skills)构建。我们站在巨人的肩膀上——完整致谢见文末。
+## 选择入口
 
----
+本仓库包含 **10 个技能：5 个入口、5 个支持技能**。按负责控制任务的运行环境选择。
 
-## 这是什么
-
-[Matt Pocock 的技能集](https://github.com/mattpocock/skills)教编码智能体像真正的工程师一样工作：动手之前先通过追问对齐需求（grilling）、写出 spec、拆成 tracer-bullet 式的 ticket、以 TDD 一次实现一片、用紧凑的反馈回路诊断 bug、合并前先评审。这些技能刻意保持小巧、可组合、**由人驱动**——由你亲手把它们串成一条链：
-
-```
-/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review
-```
-
-**`mp-implement` 是这条链的 AFK 压缩版。** 你给它一份 PRD 或设计文档；它把输入规范化为 canonical spec、拆解成垂直切片，然后驱动**一波接一波的并行子代理**——每个切片在独立的 git worktree 里以 TDD 方式实现，经过 spec 合规评审、多透镜质量评审、以及要求新鲜命令输出作为证据的验证闸门，然后合并——整个过程你可以完全离开。它只在少数几个显式的人类检查点（HITL checkpoint）停下来。
-
-Matt 刻意*不做*这一层（他的立场是"用户保持控制权，而不是 agent"）。本仓库填补的正是那些你*就想*把整个 feature 委托出去的时刻。两层是组合关系：**本仓库依赖 Matt 的技能集，并全面建立在其纪律之上。**
-
-## 包含的技能
-
-| 技能 | 运行环境 | 引擎 | 适用场景 |
+| 入口 | 从哪里启动 | 执行方式 | 适用场景 |
 |---|---|---|---|
-| **`mp-implement`** | Claude Code | Workflow 工具（结构化输出子代理；不可用时回退到 `subagent-driven-development`） | 完整 PRD → 合并的代码，全程 AFK |
-| **`kimi-mp-implement`** | Kimi Code CLI | `AgentSwarm` 分阶段 swarm + report-block 契约 | 同一条流水线，跑在 Kimi Code 上 |
-| **`deepseek-mp-implement`** | Claude Code + Codex | 规划留在会话内，实现委托给 Codex（`codex:rescue` + 对抗性评审） | 当你更想用 Codex 做执行引擎 |
-| **`mp-implement-issue`** | 任意 | 每个切片一条子代理链 | 手动驱动单个已拆好的 issue："implement #42" |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | 主会话推进，需要时使用有明确边界的原生子代理 | 在 Codex 内直接实现已批准的 spec 或多步任务；独立的本地 v4 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow；不可用时回退到 `subagent-driven-development` | 现有 PRD 到 PR 流水线，保留其评审和合并策略 |
+| [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 现有 Kimi 流水线 |
+| [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code**，调用 Codex | Claude 协调，通过 `codex:rescue` 和对抗性评审委托 Codex | 现有桥接路线；不是直接在 Codex 中启动的入口 |
+| [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | 满足旧技能要求的宿主 | 单 issue 回路，依赖 worktree 和评审能力 | 已拆解的单个 issue；尚未确认兼容所有运行环境 |
 
-四个技能跑的是同一套方法论和同一组 HITL 检查点。已同步至上游 [mattpocock/skills](https://github.com/mattpocock/skills) **v1.1.0**（2026-07）。
+4 个旧入口和 5 个支持技能保留现有文件与行为。新增 Codex 入口有独立约定，详见[兼容性与来源说明](./docs/compatibility.md)。
 
-## 什么时候用——什么时候不要用
+## Codex 入口如何工作
 
-**适合用：**
+`codex-mp-implement` 记录验收标准、非目标、首个可运行切片和验证命令。它自行查明仓库事实、处理常规实现选择，沿用已有授权，只对实质影响产品、风险或权限的缺失决策提问。commit 和 push 需要明确授权。
 
-- 你有一份**成文的 spec**（PRD、设计文档、详细的 issue），里面有真正的验收标准，你希望它被端到端实现，不需要你守着。
-- 工作能拆成**若干基本独立的切片**——并行 wave 正是这个引擎的意义所在。
-- 你的仓库有**测试和快速的反馈回路**——验证闸门要站在它们之上。
-- 两种合并策略你都能接受其一：**auto-merge**（机器闸门把关，适合个人仓库），或 **await-review**（PR 攒起来等你批量审）。
+紧密相关的实现留在主会话，保持用户选择的模型与推理强度。独立探索和有意义的评审可以使用边界明确的子代理。委派以当前工具 schema 为准；工具不可用时继续本地实现，并说明独立评审缺口。
 
-**不适合用：**
+技能会尽早展示可用切片，再继续完成其余验收标准。评审与测试根据风险安排：修复有证据的缺陷，暂缓没有依据的增强，复用同一未变代码状态下的有效证据。模拟 demo 不能满足真实集成要求；时间检查点用于复盘进度，不自动结束任务。
 
-- 问题还在雾里——先跑 Matt 的 [`/wayfinder`](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md) 或 `/grill-with-docs`，拿着 spec 再回来。（流水线自己在检查点 2 也会这么告诉你。）
-- 你想在落地前亲眼看到每一个 diff——那就手动走 Matt 的链，那正是它的设计场景。
-- 仓库没有测试——验证闸门将无处立足。
-- 只是一行修复——直接让 agent 改就好。
+这个入口不要求 Workflow、固定双审、收尾架构巡检或安装其他技能。旧路线仍遵守各自的阶段、评审、依赖和人工检查点；单 issue 技能保留自己的集中双轴评审。
 
-## 工作原理
+适合使用流水线的是已批准、具有可观察验收标准的工作。产品决策尚未明确时先对齐；很小的修改可以直接交给 agent。
 
-```
-[Phase 0]   检查 setup（issue tracker、标签、领域文档）
-[Phase 0.5] 输入规范化 → tracker 上的 spec          ── 太模糊/太稀疏时 HITL
-[Phase 1]   领域对齐（CONTEXT.md、ADR）             ── 缺词汇表时 HITL
-[Phase 2]   拆成垂直切片 + 合并策略                  ── HITL：你批准切片方案
-[Phase 3]   按 wave 做 AFK 实现：
-              每个切片在独立 worktree 中：
-                TDD 实现 → spec 合规评审 ⇄ 修复回路
-                         → 多透镜质量评审 ⇄ 修复回路
-                         → 验证闸门（新鲜、逐字的测试输出）
-              然后收割 → PR → 按策略合并 → 下一个 wave
-[Phase 4]   收尾卫生（架构巡检、ADR、报告）
+## 按环境安装
+
+先克隆仓库，再只安装所选入口及其必需依赖：
+
+```sh
+git clone https://github.com/skywalkercyt/mp-implement.git
+cd mp-implement
 ```
 
-让 AFK 不出事的安全栏：
+复制前先确认目标是否存在。更新已有安装前先比较、备份，保留本地修改。不要把整个 `skills/` 树复制到每套 CLI，也不要让多套 CLI 链接到同一份运行文件。
 
-- **运行清单（run manifest）**——每个 worktree、分支、agent、PR 在派发前先登记；清理严格限定在清单范围内，并行会话互不踩踏。
-- **合并前两轮评审，顺序固定**——先 spec 合规，后代码质量（带 Fowler 坏味基线）；两者是不同的失效模式，不能互相替代。修复会回到原实现者（保住它的上下文），且每次修复必被重审。
-- **验证闸门**——没有新鲜的逐字命令输出，任何切片都不算完成。没有证据的主张一律视为无效。
-- **8 个显式 HITL 检查点**——缺 setup、输入太稀疏、缺词汇表、切片批准 + 合并策略、无法消解的歧义、承重接口变更、卡死的 agent、架构候选项。检查点之间：不停顿。
-- **升级优于猜测**——子代理中途不能提问；它们报告 `BLOCKED` 并附上事实，而不是编造答案。
+### 直接在 Codex 中运行
 
-## 安装
+按[独立安装指南](./docs/install-codex.md)中的 PowerShell 或 POSIX 命令操作。从 clone 中只复制 `skills/codex-mp-implement/`；从解压后的独立包中只复制 `codex-mp-implement/`。
 
-**1. 安装上游技能集（必需依赖）：**
+本说明采用 `$CODEX_HOME/skills` 作为独立安装约定，未设置时使用当前用户的 `.codex/skills`。当前 Codex 公共文档也描述了 `.agents/skills` 发现路径；指南解释了两者差异和必须进行的发现检查。只在当前宿主实际读取的位置安装一份独立副本。这个入口不要求上游技能、CLI 变更、hooks、模型配置或 `config.toml` 修改。
 
-```bash
-# Claude Code（官方插件市场）
-claude plugins install mattpocock-skills
+在 Codex CLI 或 IDE 扩展中通过 `/skills` 选择，或在提示词里明确提及：
 
-# Codex / Kimi Code / 其他 agent
-npx skills@latest add mattpocock/skills
+```text
+$codex-mp-implement path/to/approved-prd.md
 ```
 
-确保其中包含 `setup-matt-pocock-skills`。
+### Claude Code
 
-**2. 安装本仓库的技能：**
+选择 `skills/mp-implement/` 或 `skills/deepseek-mp-implement/`，阅读其 `SKILL.md`、引擎参考和依赖清单。将所选入口连同附带文件，以及它需要的支持技能目录，复制到 Claude Code 的技能目录，例如 `~/.claude/skills/` 或项目内的 `.claude/skills/`。
 
-克隆本仓库，把 `skills/` 下的目录复制到你的 agent 所读取的技能目录（例如 `~/.claude/skills/`、`~/.agents/skills/`，或项目的 `.claude/skills/`）。四个 `*-mp-implement*` 技能是入口；其余五个是捆绑的依赖（见下文）。
+按 [Matt 的安装说明](https://github.com/mattpocock/skills)安装所需上游技能；所选路线要求仓库 setup 时，运行 `setup-matt-pocock-skills`。deepseek 路线还需要原有 `codex:rescue` / `codex:adversarial-review` 桥接能力和该桥接要求的旧 worker 文件；各环境分别保留独立安装副本。本仓库不负责安装这套桥接。
 
-**3. 每个工作仓库跑一次：** `/setup-matt-pocock-skills`（来自 Matt 的技能集），让流水线知道你的 issue tracker、triage 标签和领域文档布局。
-
-**4. 开始 AFK：**
-
+```text
+/mp-implement path/to/prd.md
+/deepseek-mp-implement path/to/prd.md
 ```
-/mp-implement path/to/prd.md        # Claude Code
-/kimi-mp-implement path/to/prd.md   # Kimi Code CLI
-/deepseek-mp-implement path/to/prd.md   # 以 Codex 为执行引擎
-/mp-implement-issue #42             # 手动驱动单个切片
+
+以上两条命令都从 Claude Code 启动。直接在 Codex 中工作时，选择 `codex-mp-implement`。
+
+### Kimi Code CLI
+
+阅读 `skills/kimi-mp-implement/SKILL.md` 和其 `phase3-swarm.md`。将该目录、它声明的上游依赖，以及它需要的支持技能目录安装到当前 Kimi 环境能发现的位置。完成该路线要求的仓库 setup，并确认预期的 `Agent` / `AgentSwarm` 工具可用。
+
+```text
+/kimi-mp-implement path/to/prd.md
+```
+
+### 单个旧版 issue
+
+使用 `mp-implement-issue` 时，按其自己的依赖清单安装，并先确认目标宿主满足 worktree 和 reviewer 约定。尚未完成所有运行环境的移植验证。在已配置好的旧环境中调用：
+
+```text
+/mp-implement-issue #42
 ```
 
 ## 捆绑的支持技能
 
-Matt 的技能集刻意不覆盖 worktree 自动化、验证闸门和评审反馈处置，因此本仓库捆绑了五个填补这些空缺的支持技能。其纪律思想源自 Jesse Vincent 的 [Superpowers](https://github.com/obra/superpowers)（MIT），但每一个都已**用 mattpocock-skills 风格从头重写**——leading words 加关键规则，没有红旗表、没有 hooks、没有插件机械，只是 agent 按需阅读的纯 markdown：
+以下 5 个现有支持技能按旧路线各自的约定使用，不是 `codex-mp-implement` 的依赖。
 
-- `using-git-worktrees` —— 每个切片的独立工作区
-- `verification-before-completion` —— "先证据、后主张"的诚实闸门
-- `requesting-code-review` / `receiving-code-review` —— 派发评审者、以及不做表演式认同地处理反馈
-- `subagent-driven-development` —— Workflow 工具不可用时的回退 Phase 3 引擎
+- `using-git-worktrees`：隔离工作区。
+- `verification-before-completion`：完成声明之前先提供证据。
+- `requesting-code-review` 和 `receiving-code-review`：独立评审，以及依据证据处理发现。
+- `subagent-driven-development`：Workflow 不可用时的旧版回退引擎。
 
-## 与上游的关系
+它们改编自 Jesse Vincent 的 [Superpowers](https://github.com/obra/superpowers)，采用 mattpocock-skills 风格的纯 Markdown，并保留归属说明。
 
-本仓库跟踪 [mattpocock/skills](https://github.com/mattpocock/skills) 并定期同步（当前为 **v1.1.0**）。同步策略——参考上游自身随模型变强的演进方式：
+## 版本与验证
 
-- **吸收**上游的锐化：`to-spec`/`to-tickets`/`diagnosing-bugs` 词汇、seam 优先的测试、反同义反复测试（tautological test）、Fowler 坏味基线、facts-vs-decisions 的 grilling 分离、原生阻塞边（native blocking edges）、wide-refactor 的 expand–contract。
-- **丢弃**已被更强模型内化的 harness 技巧：逐步复述的 TDD 解说、钉死的模型层级、不可验证的仪式。
-- **保留**只有 AFK 流水线需要、上游刻意不提供的东西：wave、worktree、运行清单、顺序固定的双评审闸门、验证闸门、HITL 检查点体系。
+旧技能家族保留上游 **v1.1.0** 基线。**Codex v4 / `4.0` 是本项目的本地改编版本**，参考 Matt 的 v1.2.x 思想，以及 2026-09-07 对照 OpenAI 官方 Astra 指南进行的本地审计。它不是 Matt 官方 v4，也不表示获得 OpenAI 认证。
 
-## 致谢
+审计覆盖 **8 个 Astra/high 模拟前后对比场景，加 1 个低风险测试检查**。这个版本没有完成真实多小时实现流水线验证。[兼容性说明](./docs/compatibility.md)记录了边界，并链接到评估证据。
 
-- **[Matt Pocock](https://github.com/mattpocock)**——整套方法论（grilling、spec、ticket、seam 上的 TDD、bug 诊断、代码评审、深模块）全部来自他的 [skills 仓库](https://github.com/mattpocock/skills)（MIT）。他在 [aihero.dev](https://www.aihero.dev/) 上持续阐述背后的思考。如果你只从本仓库拿走一样东西，请拿走他的技能集——本项目是叠加其上的自动化层，而不是替代品。
-- **[Jesse Vincent](https://github.com/obra)**——五个捆绑的支持技能改写自 [Superpowers](https://github.com/obra/superpowers)（MIT）。
+使用 Node.js 22 或更新版本执行仓库检查与打包：
 
-我们站在巨人的肩膀上。编排层如有错误，责任在我们。
+```sh
+npm ci --ignore-scripts
+npm run validate
+npm test
+npm run pack:codex
+```
 
-## 许可证
+CI 只运行静态验证、打包和 Node 单元测试，不调用 LLM API。打包输出 `dist/codex-mp-implement-4.0/`，其中包含由 4 个文件组成的运行目录、`LICENSE`、`NOTICE.md` 和可独立阅读的 `INSTALL.md`。该命令不会上传或发布 release。
 
-[MIT](./LICENSE) © skywalkercyt。上游归属见 [NOTICE.md](./NOTICE.md)。
+## 致谢与许可证
+
+工程方法论来自 [Matt Pocock](https://github.com/mattpocock/skills)，他的文章见 [aihero.dev](https://www.aihero.dev/)。5 个支持技能的思想源自 [Jesse Vincent](https://github.com/obra/superpowers)。两个上游项目都采用 MIT 许可证；编排层和 Codex 改编由本项目维护。
+
+[MIT](./LICENSE) © skywalkercyt。归属说明见 [NOTICE.md](./NOTICE.md)。

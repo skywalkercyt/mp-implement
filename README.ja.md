@@ -2,128 +2,116 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md) | **日本語**
 
-**コーディングエージェントのための AFK 実装パイプライン**——spec をエージェントに渡して席を外し、戻る頃には PR がマージされている、そんな使い方のためのスキル群です。
+Claude Code、Kimi Code CLI、Codex 向けの実装ワークフローです。[Matt Pocock のエンジニアリングスキル集](https://github.com/mattpocock/skills)を基に、承認済みの要件から早い段階で使える成果を示し、与えられた権限の範囲で検証まで進めます。
 
-[Matt Pocock のエンジニアリングスキル集](https://github.com/mattpocock/skills) の上に構築しています。巨人の肩の上に立つものです——クレジットは末尾に記載しています。
+## エントリポイントを選ぶ
 
----
+本リポジトリには **10 個のスキル：5 個の入口と 5 個のサポートスキル**があります。作業を制御する環境に合わせて選んでください。
 
-## これは何？
-
-[Matt Pocock のスキル集](https://github.com/mattpocock/skills)は、コーディングエージェントに本物のエンジニアのように働かせます。実装前に人間をグリル（質問責め）して要件を詰め、spec を書き、tracer-bullet 型の ticket に分解し、TDD で一枚ずつ実装し、タイトなフィードバックループでバグを診断し、マージ前にレビューする。これらは意図的に小さく、組み合わせ可能で、**人間が駆動する**設計です——スキルをチェーンとしてつなぐのはあなた自身です：
-
-```
-/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review
-```
-
-**`mp-implement` はこのチェーンの AFK 圧縮版です。** PRD や設計ドキュメントを渡すと、入力を canonical spec に正規化し、垂直スライスへ分解し、**並列サブエージェントの wave** を駆動します。各スライスは独立した git worktree で TDD 実装され、spec 適合レビュー、多レンズ品質レビュー、新鮮なコマンド出力を証拠として要求する検証ゲートを経て、マージされます——あなたが席を外している間に。停止するのは、明示的な人間チェックポイント（HITL checkpoint）の上だけです。
-
-Matt は意図的にこの層を作ってい*ません*（彼のスタンスは「エージェントではなくユーザーがコントロールする」）。本リポジトリは、feature 全体をまるごと委任*したい*場面のギャップを埋めます。両者は補完関係にあります——**本リポジトリは Matt のスキル集に依存し、その規律の上に全面的に乗っています。**
-
-## 含まれるスキル
-
-| スキル | ハーネス | エンジン | 用途 |
+| エントリポイント | 起動する環境 | 実行方式 | 用途 |
 |---|---|---|---|
-| **`mp-implement`** | Claude Code | Workflow ツール（構造化出力エージェント。利用不可時は `subagent-driven-development` にフォールバック） | PRD 全体 → マージ済みコード、完全 AFK |
-| **`kimi-mp-implement`** | Kimi Code CLI | `AgentSwarm` ステージ swarm + report-block 契約 | 同じパイプラインを Kimi Code で |
-| **`deepseek-mp-implement`** | Claude Code + Codex | 計画はセッション内、実装は Codex へ委任（`codex:rescue` + アドバーサリアルレビュー） | Codex を実行エンジンにしたい場合 |
-| **`mp-implement-issue`** | 任意 | スライスごとに 1 本のサブエージェントチェーン | 分解済みの単一 issue を手動駆動：「implement #42」 |
+| [`codex-mp-implement`](./skills/codex-mp-implement/SKILL.md) | **Codex** | メインセッションを中心に、必要に応じて範囲を限定したネイティブエージェントを使用 | 承認済み spec や複数段階の実装を Codex 内で直接実行する、独立したローカル v4 |
+| [`mp-implement`](./skills/mp-implement/SKILL.md) | Claude Code | Workflow。利用不可時は `subagent-driven-development` にフォールバック | 既存の PRD → PR パイプライン。レビューとマージ方針を維持 |
+| [`kimi-mp-implement`](./skills/kimi-mp-implement/SKILL.md) | Kimi Code CLI | `Agent` / `AgentSwarm` | 既存の Kimi パイプライン |
+| [`deepseek-mp-implement`](./skills/deepseek-mp-implement/SKILL.md) | **Claude Code** から Codex を呼び出す | Claude が制御し、`codex:rescue` とアドバーサリアルレビューで Codex に委任 | 既存のブリッジ経由のルート。Codex から直接起動する入口ではない |
+| [`mp-implement-issue`](./skills/mp-implement-issue/SKILL.md) | 旧スキルの要件を満たすホスト | worktree とレビュー機能に依存する単一 issue のループ | 分解済みの 1 件の issue。すべての実行環境との互換性は未確認 |
 
-4 つすべてが同じ方法論と同じ HITL チェックポイントで動きます。上流 [mattpocock/skills](https://github.com/mattpocock/skills) **v1.1.0**（2026-07）に同期済みです。
+既存の 4 個の入口と 5 個のサポートスキルは、ファイルと動作を維持します。新しい Codex 入口には独自の契約があります。[互換性と由来](./docs/compatibility.md)を参照してください。
 
-## 使うべき場面——使うべきでない場面
+## Codex 入口の動作
 
-**使うべきとき：**
+`codex-mp-implement` は受け入れ基準、対象外の事項、最初の実行可能なスライス、検証コマンドを記録します。リポジトリの事実や通常の実装判断は自ら解決し、既存の許可を引き継ぎます。質問するのは、製品、リスク、権限に実質的な影響を与える未決定事項がある場合です。commit と push には明示的な許可が必要です。
 
-- **書面化された spec**（PRD、設計ドキュメント、詳細な issue）があり、本物の受け入れ基準が含まれている——見守りなしでエンドツーエンドに実装させたい。
-- 作業が**ほぼ独立した複数のスライス**に分解できる——並列 wave こそ、このエンジンの存在意義です。
-- リポジトリに**テストと高速なフィードバックループ**がある——検証ゲートはその上に立ちます。
-- マージポリシーとして **auto-merge**（機械ゲート任せ、ソロリポ向け）か **await-review**（PR を貯めて一括レビュー）のどちらかを受け入れられる。
+密接に関連する実装は、ユーザーが選んだモデルと推論強度を保ってメインセッションで進めます。独立した調査や有意義なレビューには、範囲を限定したサブエージェントを利用できます。委任には現在のツール schema が優先されます。ツールが使えなくてもローカルで実装を続け、独立レビューの不足を明示します。
 
-**使うべきでないとき：**
+早い段階で使えるスライスを提示し、残りの受け入れ基準を満たすまで進めます。レビューとテストはリスクに応じて行い、証拠のある欠陥を直し、根拠のない機能追加は保留し、変更されていないコード状態の有効な検証証拠を再利用します。模擬デモでは実サービスとの統合要件を満たせません。時間のチェックポイントは進捗を見直す機会であり、自動停止の期限ではありません。
 
-- 問題がまだ霧の中にある——先に Matt の [`/wayfinder`](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md) や `/grill-with-docs` を実行し、spec を持って戻ってきてください（パイプライン自身もチェックポイント 2 でそう告げます）。
-- マージ前にすべての diff を目視したい——Matt のチェーンを手動でたどるのが、そのための設計です。
-- リポジトリにテストがない——検証ゲートの足場がありません。
-- 一行だけの修正——直接エージェントに頼めば済みます。
+この入口は Workflow、固定の二段階レビュー、終了時のアーキテクチャ巡回、他のスキルのインストールを必須にしません。旧ルートには引き続き、それぞれのフェーズ、レビュー、依存関係、人間のチェックポイントが適用されます。単一 issue スキルには独自の統合された二軸レビューがあります。
 
-## 仕組み
+パイプラインは、観察可能な受け入れ基準を持つ承認済みの作業に適しています。製品の未決定事項は先に解決してください。小さな編集なら、エージェントに直接依頼できます。
 
-```
-[Phase 0]   セットアップ確認（issue tracker、ラベル、ドメインドキュメント）
-[Phase 0.5] 入力の正規化 → tracker 上の spec          ── 曖昧/希薄なら HITL
-[Phase 1]   ドメイン整合（CONTEXT.md、ADR）           ── 語彙不足なら HITL
-[Phase 2]   垂直スライスへの分解 + マージポリシー      ── HITL：スライスを承認
-[Phase 3]   wave ベースの AFK 実装：
-              各スライスは独立した worktree で：
-                TDD 実装 → spec 適合レビュー ⇄ 修正ループ
-                         → 多レンズ品質レビュー ⇄ 修正ループ
-                         → 検証ゲート（新鮮で逐語的なテスト出力）
-              その後 収穫 → PR → ポリシーに従いマージ → 次の wave
-[Phase 4]   クロージング衛生（アーキテクチャパス、ADR、レポート）
+## 環境別のインストール
+
+まずリポジトリをクローンし、選んだ入口と必要な依存関係だけをインストールします。
+
+```sh
+git clone https://github.com/skywalkercyt/mp-implement.git
+cd mp-implement
 ```
 
-AFK を成立させる安全レール：
+コピー前に保存先が存在するか確認してください。既存のインストールを更新する場合は比較とバックアップを行い、ローカルの変更を保存します。`skills/` 全体を各 CLI にコピーしたり、複数の CLI を同じ実行ファイルへリンクしたりしないでください。
 
-- **ラン manifest**——すべての worktree、ブランチ、エージェント、PR を派遣前に登録。クリーンアップは manifest のスコープに限定され、並列セッション同士が踏み合うことはありません。
-- **マージ前の二重レビュー、順序固定**——まず spec 適合、次にコード品質（Fowler スメル基線付き）。異なる失敗モードであり、相互代替はできません。修正は実装者に戻り（コンテキストが保持されます）、必ず再レビューされます。
-- **検証ゲート**——新鮮で逐語的なコマンド出力なしに、どのスライスも完了とみなしません。証拠のない主張は無効です。
-- **8 つの明示的 HITL チェックポイント**——セットアップ未実施、入力が希薄、語彙不足、スライス承認 + マージポリシー、解消不能な曖昧さ、重要インターフェースの変更、停滞したエージェント、アーキテクチャ候補。チェックポイントの間は停止しません。
-- **推測よりエスカレーション**——サブエージェントは途中で質問できません。答えを捏造する代わりに、事実を添えて `BLOCKED` を報告します。
+### Codex で直接実行する
 
-## インストール
+[独立インストールガイド](./docs/install-codex.md)の PowerShell または POSIX コマンドを使います。クローンからは `skills/codex-mp-implement/` のみ、展開済みの単独パッケージからは `codex-mp-implement/` のみをコピーします。
 
-**1. 上流スキル集をインストール（必須の依存）：**
+この説明では、独立した保存先として `$CODEX_HOME/skills` を使用します。未設定の場合は現在のユーザーの `.codex/skills` です。現在の Codex 公開ドキュメントには `.agents/skills` の探索場所も記載されています。ガイドでこの違いと必要な検出確認を説明しています。利用するホストが実際に読み込む場所へ、独立したコピーを 1 個だけインストールしてください。この入口には、上流スキル、CLI の変更、hooks、モデル設定、`config.toml` の編集は不要です。
 
-```bash
-# Claude Code（公式プラグインマーケットプレイス）
-claude plugins install mattpocock-skills
+Codex CLI または IDE 拡張で `/skills` から選ぶか、プロンプトで明示的に指定します。
 
-# Codex / Kimi Code / その他のエージェント
-npx skills@latest add mattpocock/skills
+```text
+$codex-mp-implement path/to/approved-prd.md
 ```
 
-`setup-matt-pocock-skills` を必ず含めてください。
+### Claude Code
 
-**2. 本リポジトリのスキルをインストール：**
+`skills/mp-implement/` または `skills/deepseek-mp-implement/` を選び、`SKILL.md`、エンジンの参照文書、依存関係の一覧を読んでください。付属ファイルを含む入口のディレクトリと、それが必要とするサポートスキルだけを、`~/.claude/skills/` やプロジェクトの `.claude/skills/` など Claude Code のスキルディレクトリへコピーします。
 
-リポジトリをクローンし、`skills/` 以下のフォルダを、エージェントが読むスキルディレクトリ（例：`~/.claude/skills/`、`~/.agents/skills/`、プロジェクトの `.claude/skills/`）にコピーします。4 つの `*-mp-implement*` スキルがエントリポイント、残りの 5 つはバンドルされた依存（後述）です。
+必要な上流スキルは [Matt のインストール説明](https://github.com/mattpocock/skills)に従って導入し、選んだルートが要求する場合は `setup-matt-pocock-skills` でリポジトリを設定します。deepseek ルートには既存の `codex:rescue` / `codex:adversarial-review` ブリッジと、そのブリッジが必要とする旧 worker ファイルも必要です。各環境に独立したコピーを用意してください。本リポジトリはこのブリッジをインストールしません。
 
-**3. 作業するリポジトリごとに一度だけ：** `/setup-matt-pocock-skills`（Matt のスキル集）を実行し、issue tracker、triage ラベル、ドメインドキュメントの配置をパイプラインに教えます。
-
-**4. AFK へ：**
-
-```
-/mp-implement path/to/prd.md        # Claude Code
-/kimi-mp-implement path/to/prd.md   # Kimi Code CLI
-/deepseek-mp-implement path/to/prd.md   # Codex を実行エンジンに
-/mp-implement-issue #42             # 単一スライスを手動で
+```text
+/mp-implement path/to/prd.md
+/deepseek-mp-implement path/to/prd.md
 ```
 
-## バンドルされているサポートスキル
+上の 2 コマンドはどちらも Claude Code から起動します。Codex で直接作業する場合は `codex-mp-implement` を選びます。
 
-Matt のセットは意図的に worktree 自動化・検証ゲート・レビュー対応の規律をカバーしていないため、本リポジトリはその隙間を埋める 5 つのサポートスキルを同梱しています。規律の起源は Jesse Vincent の [Superpowers](https://github.com/obra/superpowers)（MIT）ですが、各ファイルは **mattpocock-skills スタイルでゼロから書き直されています**——leading words と主要ルールのみ。red-flag 表なし、hooks なし、プラグイン機構なし。エージェントが必要なときに読むだけの、プレーンな markdown です：
+### Kimi Code CLI
 
-- `using-git-worktrees` —— スライスごとの隔離ワークスペース
-- `verification-before-completion` —— 「証拠が先、主張は後」の誠実ゲート
-- `requesting-code-review` / `receiving-code-review` —— レビュアーの派遣と、パフォーマティブな同意なしにフィードバックへ対処する規律
-- `subagent-driven-development` —— Workflow ツールが使えない場合のフォールバック Phase 3 エンジン
+`skills/kimi-mp-implement/SKILL.md` と付属の `phase3-swarm.md` を読んでください。そのディレクトリ、宣言された上流の依存関係、必要なサポートスキルだけを、現在の Kimi 環境が検出する場所へインストールします。このルートのリポジトリ設定を完了し、想定する `Agent` / `AgentSwarm` ツールが利用可能か確認してください。
 
-## 上流との関係
+```text
+/kimi-mp-implement path/to/prd.md
+```
 
-本リポジトリは [mattpocock/skills](https://github.com/mattpocock/skills) を追跡し、定期的に同期します（現在 **v1.1.0**）。同期ポリシーは、モデルが強くなるにつれて上流自身が進化してきたやり方に倣っています：
+### 旧ルートの単一 issue
 
-- **吸収する**（上流のシャープ化）：`to-spec`/`to-tickets`/`diagnosing-bugs` の語彙、seam ファーストのテスト、トートロジカルテスト（tautological test）のアンチパターン、Fowler スメル基線、facts-vs-decisions のグリル分離、ネイティブ blocking edge、wide リファクタの expand–contract。
-- **捨てる**（強いモデルが内部化したハーネス技）：段階的な TDD の復唱、固定されたモデル階層、検証不能な儀式。
-- **保持する**（AFK パイプラインだけが必要とし、上流が意図的に提供しないもの）：wave、worktree、ラン manifest、順序固定の二重レビューゲート、検証ゲート、HITL チェックポイント体系。
+`mp-implement-issue` は自身の依存関係の一覧に従って導入し、対象ホストが worktree と reviewer の契約を満たすことを先に確認してください。すべての実行環境への移植検証は完了していません。設定済みの旧環境では次のように呼び出します。
 
-## クレジット
+```text
+/mp-implement-issue #42
+```
 
-- **[Matt Pocock](https://github.com/mattpocock)**——方法論全体（グリル、spec、ticket、seam 上の TDD、バグ診断、コードレビュー、深いモジュール）は、彼の [skills リポジトリ](https://github.com/mattpocock/skills)（MIT）に由来します。背景にある思考は [aihero.dev](https://www.aihero.dev/) で発信されています。本リポジトリから一つだけ持ち帰るなら、彼のスキル集をどうぞ——本プロジェクトはその上の自動化レイヤーであり、代替品ではありません。
-- **[Jesse Vincent](https://github.com/obra)**——5 つのバンドルスキルは [Superpowers](https://github.com/obra/superpowers)（MIT）からの翻案です。
+## 同梱のサポートスキル
 
-巨人の肩の上に立つものです。オーケストレーション層の誤りがあれば、それは私たちのものです。
+次の既存の 5 個は、各旧ルートの契約に応じて利用します。`codex-mp-implement` の依存関係ではありません。
 
-## ライセンス
+- `using-git-worktrees`：隔離された作業領域。
+- `verification-before-completion`：完了の主張より先に証拠を確認。
+- `requesting-code-review` と `receiving-code-review`：独立レビューと、証拠に基づく指摘への対応。
+- `subagent-driven-development`：Workflow が使えない場合の旧フォールバックエンジン。
 
-[MIT](./LICENSE) © skywalkercyt。上流の帰属は [NOTICE.md](./NOTICE.md) を参照してください。
+Jesse Vincent の [Superpowers](https://github.com/obra/superpowers)を mattpocock-skills スタイルのプレーンな Markdown に翻案したもので、帰属表示を保持しています。
+
+## バージョンと検証
+
+旧スキル群は上流 **v1.1.0** の基準を維持します。**Codex v4 / `4.0` は本プロジェクトのローカルな翻案バージョン**であり、Matt の v1.2.x の考え方と、OpenAI 公式 Astra ガイダンスに照らした 2026-09-07 のローカル監査を参考にしています。Matt 公式の v4 や OpenAI の認証を意味しません。
+
+監査の対象は **Astra/high による変更前後の模擬シナリオ 8 件と、低リスクな変更のテストに関する追加確認 1 件**です。このバージョンで実際の数時間にわたる実装パイプラインは検証していません。[互換性の説明](./docs/compatibility.md)に範囲と評価証拠へのリンクを記載しています。
+
+Node.js 22 以降で、リポジトリの検証とパッケージ作成を実行できます。
+
+```sh
+npm ci --ignore-scripts
+npm run validate
+npm test
+npm run pack:codex
+```
+
+CI は静的検証、パッケージ作成、Node の単体テストを実行し、LLM API は呼び出しません。生成先は `dist/codex-mp-implement-4.0/` で、4 ファイルの実行ディレクトリ、`LICENSE`、`NOTICE.md`、単独で読める `INSTALL.md` が含まれます。このコマンドは release をアップロードしたり公開したりしません。
+
+## クレジットとライセンス
+
+エンジニアリングの方法論は [Matt Pocock](https://github.com/mattpocock/skills)に由来し、彼の記事は [aihero.dev](https://www.aihero.dev/) で読めます。5 個のサポートスキルの規律は [Jesse Vincent](https://github.com/obra/superpowers)に由来します。両方の上流プロジェクトは MIT ライセンスです。オーケストレーションと Codex 向け翻案は本プロジェクトで保守します。
+
+[MIT](./LICENSE) © skywalkercyt。帰属表示は [NOTICE.md](./NOTICE.md) を参照してください。

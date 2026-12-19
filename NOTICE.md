@@ -15,7 +15,22 @@ feedback loops, two-axis code review, deep modules / CONTEXT.md domain
 vocabulary, and the skills vocabulary itself (`to-spec`, `to-tickets`,
 `diagnosing-bugs`, `wayfinder`, `codebase-design`, `domain-modeling`,
 `resolving-merge-conflicts`, `research`) — originates in Matt Pocock's skills
-repository, which this repo depends on and tracks (currently synced at v1.1.0).
+repository. The four legacy entry points and their support skills retain the
+recorded upstream v1.1.0 baseline and their existing dependency contracts.
+
+## codex-mp-implement local adaptation
+
+- Maintainer: skywalkercyt
+- Copyright (c) 2026 skywalkercyt
+- License: MIT
+
+The independent `skills/codex-mp-implement` entry is this project's Codex-native
+adaptation. It draws on Matt Pocock's engineering methodology and v1.2.x ideas,
+with a local 2026-09-07 audit informed by official OpenAI Astra guidance. Its
+`4.0` version identifies a local iteration, not an official Matt Pocock v4
+release or an OpenAI certification. It does not change the legacy skill family
+or require installing upstream skills. Attribution to both MIT-licensed
+upstream projects is retained.
 
 ## superpowers
 
